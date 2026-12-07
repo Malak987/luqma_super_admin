@@ -131,3 +131,16 @@
     white-space: normal;
   }
 }
+
+@media (max-width: 640px) {
+  .content {
+    min-width: 0;
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+
+  .dataNotice {
+    padding-inline: 12px;
+    font-size: 10px;
+  }
+}
