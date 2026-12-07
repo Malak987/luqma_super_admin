@@ -1,0 +1,150 @@
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 16px;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 26px;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.average {
+  color: var(--heading);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--accent, #f59e0b);
+}
+
+.count {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.distribution {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  margin-block-start: 10px;
+}
+
+.bucket {
+  display: grid;
+  grid-template-columns: 30px 1fr 22px;
+  align-items: center;
+  gap: 8px;
+}
+
+.bucketLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bucketTrack {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+
+.bucketFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent, #f59e0b);
+}
+
+.bucketCount {
+  color: var(--inactive);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  padding: 13px 15px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.itemHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.author {
+  color: var(--heading);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.date {
+  margin-inline-start: auto;
+  color: var(--inactive);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.comment {
+  margin-block-start: 7px;
+  color: var(--body);
+  font-size: 12.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.noComment {
+  margin-block-start: 7px;
+  color: var(--inactive);
+  font-size: 11.5px;
+  font-style: italic;
+}
+
+.more {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}

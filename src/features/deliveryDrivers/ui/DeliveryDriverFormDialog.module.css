@@ -1,0 +1,138 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.errorBanner {
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border));
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.previewCard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.previewCardInactive {
+  background: var(--neutral-soft);
+}
+
+.previewHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px 0;
+}
+
+.previewTitle {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.previewStage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 10px 14px 12px;
+  background-image: radial-gradient(rgb(123 30 40 / 0.08) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.previewCardInactive .previewStage {
+  background-image: radial-gradient(rgb(122 117 111 / 0.08) 1px, transparent 1px);
+}
+
+html[data-theme='dark'] .previewStage {
+  background-image: radial-gradient(rgb(200 159 106 / 0.1) 1px, transparent 1px);
+}
+
+.previewScooter {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.previewFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-block-start: 1px solid var(--divider);
+  background: var(--card);
+}
+
+.previewName {
+  color: var(--heading);
+  font-size: 12.5px;
+  font-weight: 700;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.previewNamePlaceholder {
+  color: var(--inactive);
+  font-weight: 600;
+}
+
+.previewPhone {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  color: var(--body);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.previewPhone svg {
+  color: var(--muted);
+}
+
+.previewPhonePlaceholder {
+  color: var(--inactive);
+}
+
+.plateFieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plateInputsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.plateHint {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+@media (max-width: 420px) {
+  .previewStage {
+    gap: 10px;
+    padding: 8px 10px 10px;
+  }
+
+  .plateInputsGrid {
+    grid-template-columns: 1fr;
+  }
+}

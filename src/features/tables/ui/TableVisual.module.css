@@ -1,0 +1,189 @@
+.root {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  user-select: none;
+}
+
+.size_sm {
+  width: 44px;
+  height: 30px;
+  border-radius: var(--radius-xs);
+  background: var(--tv-stage-bg);
+  border: 1px solid var(--tv-stage-border);
+  padding: 2px;
+}
+
+.size_md {
+  height: 122px;
+}
+
+.size_lg {
+  height: 144px;
+}
+
+.active {
+  --tv-stage-bg: #f8f1e5;
+  --tv-stage-border: #eadbc8;
+  --tv-table-fill: #f3e4cd;
+  --tv-table-stroke: #c89f6a;
+  --tv-table-inner: rgb(181 135 79 / 0.38);
+  --tv-table-accent: rgb(123 30 40 / 0.22);
+  --tv-seat-back: #7b1e28;
+  --tv-seat-cushion: #a6434e;
+  --tv-seat-stroke: #641720;
+  --tv-seat-stitch: rgb(255 246 238 / 0.36);
+  --tv-shadow: rgb(74 45 30 / 0.16);
+  --tv-badge-bg: #7b1e28;
+  --tv-badge-fg: #ffffff;
+  --tv-badge-border: rgb(255 255 255 / 0.3);
+}
+
+.inactive {
+  --tv-stage-bg: #f1ede8;
+  --tv-stage-border: #e0dad2;
+  --tv-table-fill: #e7e2dc;
+  --tv-table-stroke: #bbb3aa;
+  --tv-table-inner: rgb(138 129 120 / 0.28);
+  --tv-table-accent: rgb(138 129 120 / 0.22);
+  --tv-seat-back: #9c948c;
+  --tv-seat-cushion: #b8b0a8;
+  --tv-seat-stroke: #857d76;
+  --tv-seat-stitch: rgb(255 255 255 / 0.34);
+  --tv-shadow: rgb(74 45 30 / 0.06);
+  --tv-badge-bg: #7e7770;
+  --tv-badge-fg: #f8f6f3;
+  --tv-badge-border: rgb(255 255 255 / 0.24);
+}
+
+html[data-theme='dark'] .active {
+  --tv-stage-bg: #272220;
+  --tv-stage-border: #3a322d;
+  --tv-table-fill: #3d332a;
+  --tv-table-stroke: #c89f6a;
+  --tv-table-inner: rgb(200 159 106 / 0.32);
+  --tv-table-accent: rgb(200 159 106 / 0.28);
+  --tv-seat-back: #9d2e3a;
+  --tv-seat-cushion: #7b1e28;
+  --tv-seat-stroke: #c45763;
+  --tv-seat-stitch: rgb(246 241 231 / 0.26);
+  --tv-shadow: rgb(0 0 0 / 0.42);
+  --tv-badge-bg: #c89f6a;
+  --tv-badge-fg: #1c1614;
+  --tv-badge-border: rgb(28 22 20 / 0.16);
+}
+
+html[data-theme='dark'] .inactive {
+  --tv-stage-bg: #201f1f;
+  --tv-stage-border: #31302f;
+  --tv-table-fill: #2d2b2a;
+  --tv-table-stroke: #494643;
+  --tv-table-inner: rgb(140 135 130 / 0.22);
+  --tv-table-accent: rgb(140 135 130 / 0.18);
+  --tv-seat-back: #4f4b48;
+  --tv-seat-cushion: #3c3937;
+  --tv-seat-stroke: #615c58;
+  --tv-seat-stitch: rgb(255 255 255 / 0.14);
+  --tv-shadow: rgb(0 0 0 / 0.26);
+  --tv-badge-bg: #4d4946;
+  --tv-badge-fg: #d9d4ce;
+  --tv-badge-border: rgb(255 255 255 / 0.12);
+}
+
+.svg {
+  width: 100%;
+  height: 100%;
+  max-width: 224px;
+  display: block;
+  overflow: visible;
+}
+
+.size_sm .svg {
+  max-width: none;
+}
+
+.size_lg .svg {
+  max-width: 252px;
+}
+
+.tableGroup {
+  filter: drop-shadow(0 3px 6px var(--tv-shadow));
+}
+
+.size_sm .tableGroup {
+  filter: none;
+}
+
+.seatGroup {
+  filter: drop-shadow(0 1.5px 3px var(--tv-shadow));
+}
+
+.size_sm .seatGroup {
+  filter: none;
+}
+
+.tableSurface {
+  fill: var(--tv-table-fill);
+  stroke: var(--tv-table-stroke);
+  stroke-width: 2;
+  transition: fill var(--transition), stroke var(--transition);
+}
+
+.tableInner {
+  fill: none;
+  stroke: var(--tv-table-inner);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 2.5;
+}
+
+.tableCenter {
+  fill: var(--tv-table-accent);
+}
+
+.tableRunner {
+  stroke: var(--tv-table-accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.seatBack {
+  fill: var(--tv-seat-back);
+  stroke: var(--tv-seat-stroke);
+  stroke-width: 1.25;
+  transition: fill var(--transition), stroke var(--transition);
+}
+
+.seatCushion {
+  fill: var(--tv-seat-cushion);
+  stroke: var(--tv-seat-stroke);
+  stroke-width: 1.1;
+  transition: fill var(--transition), stroke var(--transition);
+}
+
+.seatStitch {
+  stroke: var(--tv-seat-stitch);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+.banquetBadge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--tv-badge-bg);
+  color: var(--tv-badge-fg);
+  border: 1px solid var(--tv-badge-border);
+  box-shadow: 0 2px 8px var(--tv-shadow);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}

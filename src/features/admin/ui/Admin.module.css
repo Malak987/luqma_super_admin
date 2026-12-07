@@ -1,0 +1,706 @@
+/* Super Admin shared styles — same burgundy identity as the Owner app. */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px clamp(20px, 3vw, 36px);
+  border-block-end: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.topbarTitle {
+  margin: 0;
+  color: var(--heading);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.topbarSpacer {
+  flex: 1;
+}
+
+.consoleChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: #7b1e28;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.menuButton {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .menuButton {
+    display: inline-grid;
+  }
+}
+
+/* Burgundy platform hero (identity panel with the Luqma mark on the left). */
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-block-end: 2px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legendDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--chart-primary);
+}
+
+.legendDash {
+  width: 13px;
+  height: 0;
+  border-block-start: 1.5px dashed var(--chart-accent);
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  margin-block-end: 18px;
+  padding: 24px 26px;
+  border-radius: 22px;
+  background:
+    radial-gradient(420px 200px at 88% -30%, rgba(255, 183, 120, 0.35), transparent 60%),
+    radial-gradient(360px 240px at 8% 115%, rgba(255, 120, 120, 0.22), transparent 55%),
+    linear-gradient(130deg, #38060f 0%, #67101d 52%, #96262f 100%);
+  color: #fff;
+  box-shadow: 0 18px 38px rgba(84, 10, 20, 0.28);
+}
+
+.heroCopy {
+  position: relative;
+  max-width: 640px;
+}
+
+.heroTitle {
+  margin: 0;
+  /* The global heading color (dark burgundy on light surfaces) would be
+     invisible on this burgundy hero — the title must stay white. */
+  color: #fff;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.heroSubtitle {
+  margin-block: 6px 16px;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.heroChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.heroChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.13);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.heroChip strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.heroBrand {
+  position: absolute;
+  top: 50%;
+  left: 30px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 24px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.05));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 18px 34px rgba(28, 0, 6, 0.32);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+.heroBrand .heroLogo {
+  width: 178px;
+  filter: drop-shadow(0 10px 20px rgba(20, 0, 4, 0.45));
+}
+
+@media (max-width: 1080px) {
+  .heroBrand {
+    left: 22px;
+    padding: 16px 18px;
+    border-radius: 20px;
+  }
+
+  .heroBrand .heroLogo {
+    width: 138px;
+  }
+
+  .heroCopy {
+    max-width: 520px;
+  }
+}
+
+@media (max-width: 820px) {
+  .hero {
+    padding-top: 128px;
+  }
+
+  .heroBrand {
+    top: 18px;
+    transform: none;
+    padding: 10px 16px;
+    border-radius: 18px;
+  }
+
+  .heroBrand .heroLogo {
+    width: 108px;
+  }
+
+  .heroCopy {
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    padding: 20px 18px;
+    padding-top: 122px;
+  }
+
+  .heroTitle {
+    font-size: 20px;
+  }
+}
+
+/* Generic admin layout helpers */
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-block-start: 18px;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+  gap: 14px;
+  margin-block-start: 14px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-block: 16px 14px;
+}
+
+.toolbarSpacer {
+  flex: 1;
+}
+
+.searchWrap {
+  min-width: 240px;
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 12px;
+  border-block-end: 1px solid var(--divider);
+}
+
+.listItem:last-child {
+  border-block-end: 0;
+}
+
+.listMain {
+  min-width: 0;
+  flex: 1;
+}
+
+.listTitle {
+  display: block;
+  overflow: hidden;
+  color: var(--heading);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listMeta {
+  display: block;
+  overflow: hidden;
+  margin-block-start: 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--surface-muted);
+  flex: 0 0 auto;
+}
+
+.thumbFallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--surface-muted);
+  color: var(--inactive);
+  flex: 0 0 auto;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pillSuccess {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.pillWarning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.pillDanger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.pillMuted {
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+.pillBurgundy {
+  background: #7b1e28;
+  color: #fff;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.formFull {
+  grid-column: 1 / -1;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-block-start: 18px;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-block: 16px 4px;
+  padding: 12px 16px;
+  border: 1px solid rgba(246, 168, 60, 0.45);
+  border-radius: 14px;
+  background: rgba(246, 168, 60, 0.12);
+  color: var(--heading);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-end: 14px;
+}
+
+.amount {
+  color: var(--heading);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.skeleton {
+  height: 120px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-muted);
+}
+
+@media (max-width: 1000px) {
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .statsGrid,
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- Platform orders: per-restaurant split layout ---- */
+.ordersLayout {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr) minmax(300px, 380px);
+  gap: 16px;
+  align-items: start;
+  margin-block-start: 14px;
+}
+
+.storeRail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding-inline-end: 4px;
+}
+
+.railItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: start;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.railItem:hover {
+  border-color: var(--chart-primary);
+}
+
+.railItemActive {
+  border-color: var(--chart-primary);
+  background: color-mix(in srgb, var(--chart-primary) 8%, var(--surface));
+}
+
+.orderRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: start;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.orderRow:hover {
+  background: var(--surface);
+}
+
+.orderRowActive {
+  border-color: var(--chart-primary);
+  background: color-mix(in srgb, var(--chart-primary) 7%, var(--surface));
+}
+
+.orderDetail {
+  position: sticky;
+  top: 12px;
+}
+
+.detailHeading {
+  margin: 14px 0 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--chart-primary);
+}
+
+.kvList {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 0;
+}
+
+.kvList > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kvList dt {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.kvList dd {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.86rem;
+  text-align: end;
+}
+
+@media (max-width: 1100px) {
+  .ordersLayout {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+
+  .orderDetail {
+    grid-column: 1 / -1;
+    position: static;
+  }
+}
+
+@media (max-width: 720px) {
+  .ordersLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .storeRail {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-height: none;
+    padding-bottom: 6px;
+  }
+
+  .railItem {
+    min-width: 180px;
+  }
+}
+
+/* ---- Card grids (Users / Commissions / Catalog) ---- */
+.cardsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 14px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.entityCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.entityCard[data-archived='true'] {
+  opacity: 0.62;
+}
+
+.cardTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.cardIdentity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cardTitle {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--heading);
+  overflow-wrap: anywhere;
+}
+
+.cardSub {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.cardPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cardStats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 14px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.cardStat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cardStatLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.cardStatValue {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--heading);
+  overflow-wrap: anywhere;
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+  border-top: 1px dashed var(--border);
+}
+
+.logoThumb {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
+  border-radius: 16px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.logoFallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--primary);
+  font-weight: 800;
+  font-size: 17px;
+}
+
+/* ---- Numbered form sections (data-entry dialogs) ---- */
+.formSection {
+  margin-top: 20px;
+}
+
+.formSection:first-child {
+  margin-top: 0;
+}
+
+.formSectionHead {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+}
+
+.stepBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.formSectionTitle {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.formSectionHint {
+  font-size: 12px;
+  color: var(--muted);
+  margin: -6px 0 12px;
+}

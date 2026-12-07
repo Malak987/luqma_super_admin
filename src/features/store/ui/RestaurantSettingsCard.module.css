@@ -1,0 +1,204 @@
+.card {
+  min-width: 0;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.readOnlyView {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.storeHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.storeCopy {
+  min-width: 0;
+  flex: 1;
+}
+
+.storeName {
+  color: var(--heading);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block-start: 6px;
+}
+
+.storeDescription {
+  margin-block-start: 8px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.detailsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+  padding-block: 14px;
+  border-block: 1px solid var(--divider);
+}
+
+.detailRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.detailContent {
+  min-width: 0;
+  flex: 1;
+}
+
+.scopeRowIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+.scopeLabel {
+  color: var(--inactive);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.scopeValue {
+  margin-block-start: 2px;
+  color: var(--heading);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.cuisineTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block-start: 5px;
+}
+
+.galleryStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block-start: 6px;
+}
+
+.galleryThumb {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  object-fit: cover;
+  background: var(--surface-muted);
+}
+
+.contractNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.contractNote svg {
+  flex: 0 0 auto;
+  margin-block-start: 2px;
+  color: var(--accent-strong);
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.skeletonAvatar {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.skeletonLine,
+.skeletonLineShort {
+  height: 14px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-muted);
+}
+
+.skeletonLine {
+  width: 85%;
+}
+
+.skeletonLineShort {
+  width: 55%;
+}
+
+.loadError {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+}
+
+.errorIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--warning) 14%, var(--surface));
+  color: var(--warning);
+}
+
+.errorTitle {
+  color: var(--heading);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.errorBody {
+  margin-block-start: 3px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.errorActions {
+  margin-block-start: 12px;
+}
+
+@media (max-width: 680px) {
+  .detailsGrid {
+    grid-template-columns: 1fr;
+  }
+}

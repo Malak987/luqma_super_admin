@@ -1,0 +1,297 @@
+.plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 2.5px solid #22252a;
+  background: #f5f6f8;
+  box-shadow:
+    0 5px 14px rgb(20 22 26 / 0.16),
+    inset 0 0 0 1px rgb(255 255 255 / 0.25);
+  user-select: none;
+  flex: 0 0 auto;
+  transition:
+    filter var(--transition),
+    border-color var(--transition),
+    box-shadow var(--transition);
+}
+
+.active {
+  --plate-blue-top: #1a8ed6;
+  --plate-blue-bottom: #0d6cad;
+  --plate-header-ink: #161a1f;
+  --plate-body-top: #ffffff;
+  --plate-body-bottom: #eceef1;
+  --plate-ink: #141619;
+  --plate-placeholder: #b3b9c2;
+}
+
+.inactive {
+  border-color: #696e75;
+  box-shadow: 0 2px 6px rgb(20 22 26 / 0.08);
+  --plate-blue-top: #81909c;
+  --plate-blue-bottom: #6a7883;
+  --plate-header-ink: #2c3138;
+  --plate-body-top: #f2f1ef;
+  --plate-body-bottom: #e5e3e0;
+  --plate-ink: #5a5d62;
+  --plate-placeholder: #b2b5ba;
+}
+
+html[data-theme='dark'] .plate {
+  box-shadow:
+    0 6px 16px rgb(0 0 0 / 0.44),
+    inset 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+
+html[data-theme='dark'] .inactive {
+  border-color: #4b4f54;
+  --plate-blue-top: #55616b;
+  --plate-blue-bottom: #444f58;
+  --plate-header-ink: #1f2328;
+  --plate-body-top: #d8d6d3;
+  --plate-body-bottom: #c9c6c2;
+  --plate-ink: #3c3f44;
+  --plate-placeholder: #8a8e94;
+}
+
+/* Sizes */
+.size_md {
+  width: 96px;
+  min-height: 98px;
+}
+
+.size_lg {
+  width: 112px;
+  min-height: 114px;
+  border-radius: 11px;
+}
+
+.size_sm {
+  width: 74px;
+  min-height: 60px;
+  border-width: 1.8px;
+  border-radius: 7px;
+  box-shadow: 0 2px 5px rgb(20 22 26 / 0.12);
+}
+
+/* Top Blue Egypt Band */
+.header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 5px 7px 4px;
+  background: linear-gradient(180deg, var(--plate-blue-top) 0%, var(--plate-blue-bottom) 100%);
+  border-block-end: 1.5px solid #1f2329;
+}
+
+.size_lg .header {
+  padding: 6px 8px 5px;
+}
+
+.size_sm .header {
+  padding: 2.5px 5px 2px;
+  border-block-end-width: 1px;
+}
+
+.bolts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 3px;
+}
+
+.bolt {
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+  background: #f5f6f8;
+  box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.45);
+}
+
+.size_lg .bolt {
+  width: 5px;
+  height: 5px;
+}
+
+.headerText {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  color: var(--plate-header-ink);
+  text-shadow: 0 0.5px 0 rgb(255 255 255 / 0.25);
+}
+
+.headerEn {
+  font-family: var(--font-latin);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+
+.headerAr {
+  font-family: var(--font-arabic);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.size_lg .headerEn {
+  font-size: 10.5px;
+}
+
+.size_lg .headerAr {
+  font-size: 11.5px;
+}
+
+.size_sm .headerEn {
+  font-size: 6.5px;
+  letter-spacing: 0.04em;
+}
+
+.size_sm .headerAr {
+  font-size: 7.5px;
+}
+
+/* Reflective White Lower Field */
+.body {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 10px 7px 6px;
+  background: linear-gradient(180deg, var(--plate-body-top) 0%, var(--plate-body-bottom) 100%);
+}
+
+.size_lg .body {
+  gap: 4px;
+  padding: 7px 11px 8px 7px;
+}
+
+.size_sm .body {
+  gap: 1px;
+  padding: 3px 6px 4px 4px;
+}
+
+/* Right-edge holographic security strip matching real Egyptian plates */
+.securityStrip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 5px;
+  background: linear-gradient(
+    180deg,
+    rgb(160 170 185 / 0.22) 0%,
+    rgb(205 186 214 / 0.36) 35%,
+    rgb(175 198 214 / 0.34) 68%,
+    rgb(160 170 185 / 0.22) 100%
+  );
+  border-left: 1px solid rgb(0 0 0 / 0.06);
+  pointer-events: none;
+}
+
+.size_sm .securityStrip {
+  width: 3px;
+}
+
+.lettersRow,
+.numbersRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  color: var(--plate-ink);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.85);
+}
+
+.lettersRow {
+  font-family: var(--font-arabic);
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.numbersRow {
+  font-family: var(--font-arabic);
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.size_lg .lettersRow {
+  font-size: 20px;
+  gap: 6px;
+}
+
+.size_lg .numbersRow {
+  font-size: 21px;
+  gap: 6px;
+}
+
+.size_sm .lettersRow {
+  font-size: 11px;
+  gap: 3px;
+}
+
+.size_sm .numbersRow {
+  font-size: 11.5px;
+  gap: 2.5px;
+}
+
+.rowCompact.lettersRow {
+  font-size: 13.5px;
+  gap: 3px;
+}
+
+.rowCompact.numbersRow {
+  font-size: 14px;
+  gap: 3px;
+}
+
+.size_lg .rowCompact.lettersRow {
+  font-size: 15.5px;
+  gap: 3.5px;
+}
+
+.size_lg .rowCompact.numbersRow {
+  font-size: 16px;
+  gap: 3.5px;
+}
+
+.size_sm .rowCompact.lettersRow,
+.size_sm .rowCompact.numbersRow {
+  font-size: 9px;
+  gap: 1.5px;
+}
+
+.glyph {
+  display: inline-block;
+  text-align: center;
+}
+
+.rowEmpty {
+  gap: 4px;
+}
+
+.placeholderGlyph {
+  color: var(--plate-placeholder);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-shadow: none;
+}
+
+.size_sm .placeholderGlyph {
+  font-size: 9px;
+}

@@ -1,0 +1,287 @@
+.root {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  user-select: none;
+}
+
+.size_sm {
+  width: 44px;
+  height: 30px;
+  border-radius: var(--radius-xs);
+  background: var(--dv-stage-bg);
+  border: 1px solid var(--dv-stage-border);
+  padding: 2px;
+}
+
+.size_md {
+  height: 118px;
+}
+
+.size_lg {
+  height: 136px;
+}
+
+.active {
+  --dv-stage-bg: #f8f1e5;
+  --dv-stage-border: #eadbc8;
+  --dv-body: #7b1e28;
+  --dv-body-stroke: #5c151d;
+  --dv-body-accent: #c89f6a;
+  --dv-box: #8f2531;
+  --dv-box-lid: #c89f6a;
+  --dv-box-stripe: #f3e4cd;
+  --dv-seat: #b5874f;
+  --dv-chassis: #3d332f;
+  --dv-tire: #2d2624;
+  --dv-rim: #f3e4cd;
+  --dv-rim-stroke: #c89f6a;
+  --dv-headlight: #ffe7a8;
+  --dv-headlight-stroke: #c89f6a;
+  --dv-beam: rgb(200 159 106 / 0.2);
+  --dv-wind: rgb(123 30 40 / 0.24);
+  --dv-wind-accent: rgb(200 159 106 / 0.55);
+  --dv-road: rgb(123 30 40 / 0.18);
+  --dv-road-dash: rgb(181 135 79 / 0.34);
+  --dv-shadow: rgb(74 45 30 / 0.14);
+}
+
+.inactive {
+  --dv-stage-bg: #f1ede8;
+  --dv-stage-border: #e0dad2;
+  --dv-body: #9e968e;
+  --dv-body-stroke: #827a73;
+  --dv-body-accent: #c4bdb5;
+  --dv-box: #ada59d;
+  --dv-box-lid: #c7c0b8;
+  --dv-box-stripe: #e8e3dd;
+  --dv-seat: #8c847d;
+  --dv-chassis: #706a64;
+  --dv-tire: #69635e;
+  --dv-rim: #dcd6cf;
+  --dv-rim-stroke: #9c958e;
+  --dv-headlight: #dcd6cf;
+  --dv-headlight-stroke: #9c958e;
+  --dv-beam: transparent;
+  --dv-wind: transparent;
+  --dv-wind-accent: transparent;
+  --dv-road: rgb(90 74 68 / 0.15);
+  --dv-road-dash: rgb(138 129 120 / 0.2);
+  --dv-shadow: rgb(74 45 30 / 0.06);
+}
+
+html[data-theme='dark'] .active {
+  --dv-stage-bg: #272220;
+  --dv-stage-border: #3a322d;
+  --dv-body: #9d2e3a;
+  --dv-body-stroke: #c45763;
+  --dv-body-accent: #d9b17b;
+  --dv-box: #83222d;
+  --dv-box-lid: #c89f6a;
+  --dv-box-stripe: #f3e4cd;
+  --dv-seat: #c89f6a;
+  --dv-chassis: #4a413d;
+  --dv-tire: #181615;
+  --dv-rim: #d9b17b;
+  --dv-rim-stroke: #c89f6a;
+  --dv-headlight: #ffe7a8;
+  --dv-headlight-stroke: #dbaf74;
+  --dv-beam: rgb(219 175 116 / 0.16);
+  --dv-wind: rgb(200 159 106 / 0.24);
+  --dv-wind-accent: rgb(219 175 116 / 0.5);
+  --dv-road: rgb(200 159 106 / 0.2);
+  --dv-road-dash: rgb(200 159 106 / 0.24);
+  --dv-shadow: rgb(0 0 0 / 0.44);
+}
+
+html[data-theme='dark'] .inactive {
+  --dv-stage-bg: #201f1f;
+  --dv-stage-border: #31302f;
+  --dv-body: #524e4b;
+  --dv-body-stroke: #686360;
+  --dv-body-accent: #7a7470;
+  --dv-box: #464340;
+  --dv-box-lid: #5e5a56;
+  --dv-box-stripe: #78736e;
+  --dv-seat: #5c5753;
+  --dv-chassis: #3c3937;
+  --dv-tire: #252322;
+  --dv-rim: #615c58;
+  --dv-rim-stroke: #7a7470;
+  --dv-headlight: #5c5753;
+  --dv-headlight-stroke: #746f6a;
+  --dv-beam: transparent;
+  --dv-wind: transparent;
+  --dv-wind-accent: transparent;
+  --dv-road: rgb(255 255 255 / 0.08);
+  --dv-road-dash: rgb(255 255 255 / 0.06);
+  --dv-shadow: rgb(0 0 0 / 0.28);
+}
+
+.svg {
+  width: 100%;
+  height: 100%;
+  max-width: 224px;
+  display: block;
+  overflow: visible;
+  transition: transform var(--transition);
+}
+
+html[dir='rtl'] .svg {
+  transform: scaleX(-1);
+}
+
+.size_sm .svg {
+  max-width: none;
+}
+
+.size_lg .svg {
+  max-width: 248px;
+}
+
+.scooterGroup {
+  filter: drop-shadow(0 2.5px 5px var(--dv-shadow));
+}
+
+.size_sm .scooterGroup {
+  filter: none;
+}
+
+.groundShadow {
+  fill: var(--dv-shadow);
+}
+
+.roadLine {
+  stroke: var(--dv-road);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.roadDash {
+  stroke: var(--dv-road-dash);
+  stroke-width: 1.5;
+  stroke-dasharray: 8 7;
+  stroke-linecap: round;
+}
+
+.windLine {
+  stroke: var(--dv-wind);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.windLineAccent {
+  stroke: var(--dv-wind-accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.headlightBeam {
+  fill: var(--dv-beam);
+}
+
+.kickstand {
+  stroke: var(--dv-chassis);
+  stroke-width: 2.5;
+}
+
+.tire {
+  fill: var(--dv-tire);
+}
+
+.rim {
+  fill: var(--dv-rim);
+  stroke: var(--dv-rim-stroke);
+  stroke-width: 1.5;
+}
+
+.spoke {
+  stroke: var(--dv-chassis);
+  stroke-width: 1.2;
+  opacity: 0.55;
+}
+
+.hub {
+  fill: var(--dv-chassis);
+}
+
+.fork {
+  stroke: var(--dv-chassis);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.fender {
+  stroke: var(--dv-body);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+
+.chassisDark,
+.metalDark {
+  fill: var(--dv-chassis);
+}
+
+.bodyPrimary {
+  fill: var(--dv-body);
+  stroke: var(--dv-body-stroke);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+.bodyAccentLine {
+  stroke: var(--dv-body-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.windshield {
+  stroke: var(--dv-body-accent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.handlebar {
+  stroke: var(--dv-chassis);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.headlight {
+  fill: var(--dv-headlight);
+  stroke: var(--dv-headlight-stroke);
+  stroke-width: 1.4;
+}
+
+.seatLeather {
+  fill: var(--dv-seat);
+  stroke: var(--dv-body-stroke);
+  stroke-width: 1;
+}
+
+.rack {
+  stroke: var(--dv-chassis);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.boxBody {
+  fill: var(--dv-box);
+  stroke: var(--dv-body-stroke);
+  stroke-width: 1.3;
+}
+
+.boxLid {
+  fill: var(--dv-box-lid);
+  stroke: var(--dv-body-stroke);
+  stroke-width: 1.1;
+}
+
+.boxStripe {
+  fill: var(--dv-box-stripe);
+}
+
+.boxClasp {
+  fill: var(--dv-chassis);
+}
