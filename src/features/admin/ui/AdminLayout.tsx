@@ -59,9 +59,9 @@ export function AdminLayout() {
             {current ? t(current.labelKey) : t('admin.console')}
           </h1>
           <span className={styles.topbarSpacer} />
-          <span className={styles.consoleChip}>
+          <span className={styles.consoleChip} aria-label={t('admin.console')} title={t('admin.console')}>
             <Crown size={13} strokeWidth={2} aria-hidden="true" />
-            {t('admin.console')}
+            <span className={styles.consoleLabel}>{t('admin.console')}</span>
           </span>
           <LanguageSwitch />
           <ThemeToggle />

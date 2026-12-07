@@ -7,6 +7,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  min-width: 0;
   padding: 14px clamp(20px, 3vw, 36px);
   border-block-end: 1px solid var(--border);
   background: color-mix(in srgb, var(--surface) 88%, transparent);
@@ -14,14 +15,19 @@
 }
 
 .topbarTitle {
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
   color: var(--heading);
   font-size: 17px;
   font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .topbarSpacer {
   flex: 1;
+  min-width: 0;
 }
 
 .consoleChip {
@@ -545,7 +551,7 @@
 /* ---- Card grids (Users / Commissions / Catalog) ---- */
 .cardsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
   gap: 14px;
   list-style: none;
   margin: 0;
@@ -703,4 +709,124 @@
   font-size: 12px;
   color: var(--muted);
   margin: -6px 0 12px;
+}
+
+/* Keep the Super Admin chrome and dense data views comfortable on phones. */
+@media (max-width: 640px) {
+  .topbar {
+    gap: 8px;
+    min-height: 58px;
+    padding: 9px 12px;
+  }
+
+  .topbarTitle {
+    flex: 0 1 auto;
+    font-size: clamp(13px, 4vw, 16px);
+  }
+
+  .topbarSpacer {
+    flex: 1 1 0;
+  }
+
+  .consoleChip {
+    gap: 5px;
+    padding: 6px 9px;
+    font-size: 10px;
+  }
+
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-block-start: 14px;
+  }
+
+  .grid2 {
+    gap: 12px;
+    margin-block-start: 12px;
+  }
+
+  .toolbar {
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .searchWrap {
+    min-width: min(100%, 200px);
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .cardsGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .entityCard {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .cardActions > * {
+    flex: 1 1 auto;
+  }
+
+  .ordersLayout {
+    gap: 10px;
+  }
+
+  .storeRail {
+    margin-inline: -4px;
+    padding-inline: 4px;
+    scroll-snap-type: x proximity;
+  }
+
+  .railItem {
+    scroll-snap-align: start;
+  }
+
+  .listItem {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .topbar {
+    gap: 6px;
+    padding-inline: 9px;
+  }
+
+  .topbarTitle {
+    font-size: 13px;
+  }
+
+  .consoleChip {
+    gap: 0;
+    padding-inline: 8px;
+  }
+
+  .consoleLabel {
+    display: none;
+  }
+
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hero {
+    padding-inline: 15px;
+  }
+
+  .sectionHeader {
+    gap: 10px;
+  }
+
+  .sectionAction {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 359px) {
+  .statsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
