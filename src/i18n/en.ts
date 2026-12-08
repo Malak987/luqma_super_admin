@@ -1601,6 +1601,12 @@ export const en = {
   'admin.store.salesEmpty': 'No orders for this restaurant yet.',
   'admin.catalog.mainEditNote': 'Heads up: the server does not support editing main categories yet (only create / activate / pause). Saving will fail until the backend adds the update endpoint — your changes are kept here.',
   'admin.catalog.mainEditUnsupported': 'The server refused the edit: main-category update is not supported yet.',
+  'admin.overdueOrderTitle': 'Urgent: {count} order(s) have waited over 10 minutes without confirmation!',
+  'admin.overdueOrderStores': 'Restaurants with pending orders: {stores}',
+  'admin.overdueOrderView': 'Open orders',
+  'admin.overdueOrderToast': 'Overdue order alert ({count}) at {store} · Customer: {customer} — confirm now!',
+  'admin.customerNew': 'New customer',
+  'admin.customerReturning': 'Returning customer',
 } as const;
 
 export type TranslationKey = keyof typeof en;

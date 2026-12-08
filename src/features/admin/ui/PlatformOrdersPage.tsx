@@ -18,6 +18,7 @@ import {
 } from '../../orders/domain/orderStatus';
 import type { NamedEntry, PlatformOrder } from '../domain/admin';
 import { itemSalesName, summarizeStoreSales } from '../domain/analytics';
+import { hasEarlierCompletedOrder } from '../domain/customerHistory';
 import styles from './Admin.module.css';
 
 /**
@@ -41,7 +42,7 @@ export default function PlatformOrdersPage() {
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      setOrders(await getRecentPlatformOrders(300));
+      setOrders(await getRecentPlatformOrders(1000));
     } catch {
       if (!silent) toast(t('admin.loadError'), 'error');
     } finally {
@@ -266,6 +267,9 @@ export default function PlatformOrdersPage() {
                     <span className={styles.listMain}>
                       <span className={styles.listTitle}>
                         {order.customerName || t('orders.unknownCustomer')}
+                        <span className={styles.customerHistoryBadge} data-returning={hasEarlierCompletedOrder(order, orders)}>
+                          {t(hasEarlierCompletedOrder(order, orders) ? 'admin.customerReturning' : 'admin.customerNew')}
+                        </span>
                         {selectedStoreId === 'all' ? ` · ${storeNameOf(order)}` : ''}
                       </span>
                       <span className={styles.listMeta}>
@@ -288,7 +292,10 @@ export default function PlatformOrdersPage() {
             <SectionCard title={t('admin.orders.details')} subtitle={storeNameOf(selectedOrder)}>
               <div className={styles.listMain}>
                 <span className={styles.listTitle}>
-                  {selectedOrder.customerName || t('orders.unknownCustomer')}
+                  {selectedOrder.customerName || t('orders.unknownCustomer')}{' '}
+                  <span className={styles.customerHistoryBadge} data-returning={hasEarlierCompletedOrder(selectedOrder, orders)}>
+                    {t(hasEarlierCompletedOrder(selectedOrder, orders) ? 'admin.customerReturning' : 'admin.customerNew')}
+                  </span>
                 </span>
                 <span className={styles.listMeta}>
                   {selectedOrder.customerPhone ? (

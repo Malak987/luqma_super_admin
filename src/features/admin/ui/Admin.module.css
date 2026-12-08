@@ -214,6 +214,78 @@
   }
 }
 
+/* Persistent platform-wide overdue-order alarm. */
+.overdueBanner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px clamp(16px, 2.4vw, 32px);
+  border-block-end: 1px solid color-mix(in srgb, var(--danger) 55%, transparent);
+  background: color-mix(in srgb, var(--danger-soft) 75%, var(--surface));
+  color: var(--danger);
+  animation: overdue-pulse 1.8s ease-in-out infinite;
+}
+
+.overdueBannerIcon {
+  flex: 0 0 auto;
+}
+
+.overdueBannerCopy {
+  min-width: 0;
+  flex: 1;
+}
+
+.overdueBannerTitle {
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.overdueBannerText {
+  margin-block-start: 2px;
+  color: var(--body);
+  font-size: 11.5px;
+}
+
+.overdueBannerLink {
+  flex: 0 0 auto;
+  padding: 7px 11px;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+@keyframes overdue-pulse {
+  50% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 24%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overdueBanner { animation: none; }
+}
+
+.customerHistoryBadge {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 6px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--info-soft);
+  color: var(--info);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.customerHistoryBadge[data-returning='true'] {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
 /* Generic admin layout helpers */
 .statsGrid {
   display: grid;

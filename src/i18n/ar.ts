@@ -1592,4 +1592,10 @@ export const ar: Dictionary = {
   'admin.store.salesEmpty': 'مفيش طلبات للمطعم ده لسه.',
   'admin.catalog.mainEditNote': 'تنبيه: السيرفر مش بيدعم تعديل التصنيفات الرئيسية لسه (إنشاء / تفعيل / إيقاف بس). الحفظ هيفشل لحد ما الباك إند يضيف endpoint التعديل — تعديلاتك محفوظة هنا.',
   'admin.catalog.mainEditUnsupported': 'السيرفر رفض التعديل: تعديل التصنيفات الرئيسية مش مدعوم لسه.',
+  'admin.overdueOrderTitle': 'تنبيه عاجل: {count} طلب بقاله أكتر من 10 دقايق من غير تأكيد!',
+  'admin.overdueOrderStores': 'مطاعم عليها طلبات معلقة: {stores}',
+  'admin.overdueOrderView': 'افتح الطلبات',
+  'admin.overdueOrderToast': 'طلب متأخر ({count}) في {store} · العميل: {customer} — أكّده فورًا!',
+  'admin.customerNew': 'عميل جديد',
+  'admin.customerReturning': 'عميل قديم',
 };

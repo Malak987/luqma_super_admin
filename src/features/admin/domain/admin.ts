@@ -390,6 +390,7 @@ export interface PlatformOrder {
   storeNameEn: string | null;
   customerName: string | null;
   customerPhone: string | null;
+  customerId?: string | null;
   status: OrderStatus;
   orderType: OrderType;
   total: number;
@@ -436,6 +437,7 @@ export function parsePlatformOrder(record: Record<string, unknown>): PlatformOrd
     customerName: firstString(record, ['customerName', 'userName']),
     // Live DTO: `customerPhoneNumber` and `createdDateTime` (verified live).
     customerPhone: firstString(record, ['customerPhoneNumber', 'customerPhone', 'phoneNumber', 'phone']),
+    customerId: firstString(record, ['userId', 'customerId', 'customerUserId']),
     status: parseOrderStatus(record.status) ?? 'pending',
     orderType: parseOrderType(record.orderType ?? record.type) ?? 'delivery',
     total: firstNumber(record, ['total', 'totalAmount', 'grandTotal']) ?? 0,
