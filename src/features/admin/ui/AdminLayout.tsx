@@ -14,6 +14,7 @@ import { ErrorBoundary, RouteErrorFallback } from '../../../app/ErrorBoundary';
 import { cx } from '../../../lib/cx';
 import { currentNavItem, navigation } from '../../dashboard/navigation';
 import { getAllStores, getStoreAdvertisementsAdmin } from '../api/admin.api';
+import { OverdueOrderMonitor } from './OverdueOrderMonitor';
 import { adDisplayStatus, mergeAdvertisements } from '../domain/admin';
 import { formatNumber } from '../../../lib/format';
 import { useSession, useAuthenticatedSession } from '../../auth/session/context';
@@ -66,6 +67,7 @@ export function AdminLayout() {
           <LanguageSwitch />
           <ThemeToggle />
         </header>
+        <OverdueOrderMonitor />
         <main className={layoutStyles.content}>
           {/* Keyed by route: a crash on one screen must never stick to the
               rest of the console — leaving the page remounts the boundary. */}
