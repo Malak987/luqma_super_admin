@@ -4,12 +4,18 @@ import {
   approveAdvertisement,
   archiveUser,
   collectCommission,
+  confirmUserPhoneNumber,
   createAdvertisement,
+  createOffer,
+  deleteOffer,
   createStore,
   getAllUsers,
   getMenuItemsByCategory,
+  getOfferById,
+  getOffers,
   setStoreActive,
   updateCommissionRate,
+  updateOffer,
   updateStore,
 } from '../features/admin/api/admin.api';
 import { resetPassword } from '../features/auth/api/auth.api';
@@ -139,6 +145,49 @@ describe('Super Admin API wiring', () => {
     // A plain data edit must never touch the owner account.
     await updateStore(STORE_ID, { phoneNumber: '01000000008', ownerEmail: '', ownerPassword: '' });
     expect(JSON.parse(calls[1].init.body as string)).toEqual({ phoneNumber: '01000000008' });
+  });
+
+  it('wires the Offer list, detail, create, update, and delete routes', async () => {
+    const offerId = '7ddbaf9e-33fa-4d70-b3ec-1d60bf90864b';
+    const input = {
+      titleAr: 'خصم تجريبي',
+      titleEn: 'Sample discount',
+      startDate: '2026-12-01T00:00:00.000Z',
+      endDate: '2026-12-31T23:59:00.000Z',
+      discountPercentage: 10,
+      isFreeDelivery: false,
+      maxUsage: 100,
+      isActive: true,
+    };
+    const calls = stubFetch((url) => {
+      if (url.includes('/api/Offer/GetById/')) return envelope({ id: offerId, ...input, storeId: STORE_ID });
+      if (url.includes('/api/Offer/GetAll')) return envelope([{ id: offerId, ...input, storeId: STORE_ID }]);
+      return envelope(null);
+    });
+
+    await getOffers({ pageSize: 100 });
+    await getOfferById(offerId);
+    await createOffer(STORE_ID, input);
+    await updateOffer(offerId, input);
+    await deleteOffer(offerId);
+
+    expect(calls.map((call) => [call.init.method, call.url])).toEqual([
+      ['GET', 'https://luqma-api.runasp.net/api/Offer/GetAll?pageNumber=1&pageSize=100'],
+      ['GET', `https://luqma-api.runasp.net/api/Offer/GetById/${offerId}`],
+      ['POST', 'https://luqma-api.runasp.net/api/Offer/Create'],
+      ['PUT', `https://luqma-api.runasp.net/api/Offer/Update/${offerId}`],
+      ['DELETE', `https://luqma-api.runasp.net/api/Offer/Delete/${offerId}`],
+    ]);
+    expect(JSON.parse(calls[2].init.body as string)).toEqual({ storeId: STORE_ID, ...input });
+    expect(JSON.parse(calls[3].init.body as string)).toEqual(input);
+  });
+
+  it('confirms a customer phone with POST ConfirmPhoneNumber/{id} and no body', async () => {
+    const calls = stubFetch(() => envelope(null));
+    await confirmUserPhoneNumber('user-42');
+    expect(calls[0].url).toBe('https://luqma-api.runasp.net/api/Account/ConfirmPhoneNumber/user-42');
+    expect(calls[0].init.method).toBe('POST');
+    expect(calls[0].init.body).toBeUndefined();
   });
 
   it('creates an advertisement for a store item and lists items by category', async () => {
@@ -282,9 +331,12 @@ describe('Super Admin domain parsing', () => {
       email: 'boss@example.com',
       role: 'SuperAdmin',
       isArchived: false,
+      phoneNumber: '01012345678',
+      phoneNumberConfirmed: true,
       createAt: '2026-11-27T04:25:22Z',
     });
     expect(user?.userName).toBe('Boss');
+    expect(user?.phoneNumberConfirmed).toBe(true);
     expect(user?.createdAt).toBe('2026-11-27T04:25:22.000Z');
   });
 

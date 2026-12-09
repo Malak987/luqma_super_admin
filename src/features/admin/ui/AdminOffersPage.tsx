@@ -14,6 +14,7 @@ import {
   createOffer,
   deleteOffer,
   getAllStores,
+  getOfferById,
   getOffers,
   updateOffer,
   type OfferSaveInput,
@@ -122,20 +123,28 @@ export default function AdminOffersPage() {
     setDialogOpen(true);
   };
 
-  const openEdit = (offer: PlatformOffer) => {
-    setEditing(offer);
-    setForm({
-      storeId: offer.storeId ?? '',
-      titleAr: offer.titleAr ?? '',
-      titleEn: offer.titleEn ?? '',
-      discountPercentage: String(offer.discountPercentage),
-      isFreeDelivery: offer.isFreeDelivery,
-      maxUsage: offer.maxUsage === null ? '' : String(offer.maxUsage),
-      startDate: toInputValue(offer.startDate),
-      endDate: toInputValue(offer.endDate),
-      isActive: offer.isActive,
-    });
-    setDialogOpen(true);
+  const openEdit = async (offer: PlatformOffer) => {
+    setBusyId(offer.id);
+    try {
+      const fresh = await getOfferById(offer.id);
+      setEditing(fresh);
+      setForm({
+        storeId: fresh.storeId ?? '',
+        titleAr: fresh.titleAr ?? '',
+        titleEn: fresh.titleEn ?? '',
+        discountPercentage: String(fresh.discountPercentage),
+        isFreeDelivery: fresh.isFreeDelivery,
+        maxUsage: fresh.maxUsage === null ? '' : String(fresh.maxUsage),
+        startDate: toInputValue(fresh.startDate),
+        endDate: toInputValue(fresh.endDate),
+        isActive: fresh.isActive,
+      });
+      setDialogOpen(true);
+    } catch {
+      toast(t('admin.offers.actionError'), 'error');
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const buildInput = (): OfferSaveInput => ({
@@ -336,7 +345,7 @@ export default function AdminOffersPage() {
                 )}
                 <div className={styles.cardActions}>
                   <Switch checked={offer.isActive} label={offerTitle(offer, locale)} disabled={busyId === offer.id} onChange={() => void toggleActive(offer)} />
-                  <Button variant="ghost" size="sm" onClick={() => openEdit(offer)}>
+                  <Button variant="ghost" size="sm" loading={busyId === offer.id} onClick={() => void openEdit(offer)}>
                     {t('common.edit')}
                   </Button>
                   <Button

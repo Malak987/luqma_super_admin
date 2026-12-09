@@ -11,7 +11,7 @@ import { Select } from '../../../components/ui/Field';
 import { EmptyState, PageHeader } from '../../../components/ui/Panel';
 import { StatCard } from '../../../components/ui/StatCard';
 import { SearchBox } from '../../../components/ui/SearchBox';
-import { archiveUser, getAllUsers, getUserByIdAdmin, unarchiveUser } from '../api/admin.api';
+import { archiveUser, confirmUserPhoneNumber, getAllUsers, getUserByIdAdmin, unarchiveUser } from '../api/admin.api';
 import type { AdminUser } from '../domain/admin';
 import { countUsersSince, newestUsers } from '../domain/analytics';
 import styles from './Admin.module.css';
@@ -69,6 +69,7 @@ export default function UsersPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sort, setSort] = useState<SortMode>('newest');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmingPhoneId, setConfirmingPhoneId] = useState<string | null>(null);
   const [detailsUser, setDetailsUser] = useState<AdminUser | null>(null);
 
   const openDetails = async (user: AdminUser) => {
@@ -138,6 +139,21 @@ export default function UsersPage() {
     const ordered = sort === 'oldest' ? sorted.reverse() : sorted;
     return [...ordered].sort(byRole);
   }, [users, search, roleFilter, statusFilter, sort, locale]);
+
+  const confirmPhone = async (user: AdminUser) => {
+    setConfirmingPhoneId(user.id);
+    try {
+      await confirmUserPhoneNumber(user.id);
+      const confirmed = { ...user, phoneNumberConfirmed: true };
+      setUsers((current) => current.map((row) => (row.id === user.id ? confirmed : row)));
+      setDetailsUser((current) => (current?.id === user.id ? confirmed : current));
+      toast(t('admin.users.phoneConfirmedSuccess'), 'success');
+    } catch {
+      toast(t('admin.users.phoneConfirmedError'), 'error');
+    } finally {
+      setConfirmingPhoneId(null);
+    }
+  };
 
   const toggleArchive = async (user: AdminUser) => {
     setBusyId(user.id);
@@ -280,6 +296,11 @@ export default function UsersPage() {
                 >
                   {user.isArchived ? t('admin.users.statusArchived') : t('admin.users.statusActive')}
                 </span>
+                {user.phoneNumber && (
+                  <span className={`${styles.pill} ${user.phoneNumberConfirmed ? styles.pillSuccess : styles.pillWarning}`}>
+                    {user.phoneNumberConfirmed ? t('admin.users.phoneConfirmed') : t('admin.users.phoneUnconfirmed')}
+                  </span>
+                )}
                 {isNewThisWeek(user) && (
                   <span className={`${styles.pill} ${styles.pillSuccess}`}>{t('admin.users.newBadge')}</span>
                 )}
@@ -348,6 +369,11 @@ export default function UsersPage() {
               <div className={styles.listMain}>
                 <span className={styles.listTitle}>{t('admin.driver.phone')}</span>
                 <span className={styles.listMeta}>{detailsUser.phoneNumber ?? '—'}</span>
+                {detailsUser.phoneNumber && (
+                  <span className={`${styles.pill} ${detailsUser.phoneNumberConfirmed ? styles.pillSuccess : styles.pillWarning}`}>
+                    {detailsUser.phoneNumberConfirmed ? t('admin.users.phoneConfirmed') : t('admin.users.phoneUnconfirmed')}
+                  </span>
+                )}
               </div>
               <div className={styles.listMain}>
                 <span className={styles.listTitle}>{t('admin.users.joined')}</span>
@@ -362,6 +388,16 @@ export default function UsersPage() {
                   ? t('admin.users.statusArchived')
                   : t('admin.users.statusActive')}
               </span>
+              {detailsUser.phoneNumber && detailsUser.phoneNumberConfirmed !== true && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={confirmingPhoneId === detailsUser.id}
+                  onClick={() => void confirmPhone(detailsUser)}
+                >
+                  {t('admin.users.confirmPhone')}
+                </Button>
+              )}
             </li>
           </ul>
         )}

@@ -365,6 +365,13 @@ export async function createOffer(storeId: string, input: OfferSaveInput): Promi
   await mutate('/api/Offer/Create', { method: 'POST', body: { storeId, ...input } });
 }
 
+export async function getOfferById(id: string): Promise<PlatformOffer> {
+  const data = await requestData<unknown>(`/api/Offer/GetById/${encodeURIComponent(id)}`);
+  const parsed = parsePlatformOffer((data ?? {}) as Record<string, unknown>);
+  if (!parsed) throw new ApiError('invalid-response', 'Offer payload is missing an id.');
+  return parsed;
+}
+
 export async function updateOffer(id: string, input: OfferSaveInput): Promise<void> {
   await mutate(`/api/Offer/Update/${encodeURIComponent(id)}`, { method: 'PUT', body: input });
 }
@@ -393,6 +400,10 @@ export async function getUserByIdAdmin(id: string): Promise<AdminUser> {
   const parsed = parseAdminUser((data ?? {}) as Record<string, unknown>);
   if (!parsed) throw new ApiError('invalid-response', 'User payload is missing an id.');
   return parsed;
+}
+
+export async function confirmUserPhoneNumber(id: string): Promise<void> {
+  await mutate(`/api/Account/ConfirmPhoneNumber/${encodeURIComponent(id)}`, { method: 'POST' });
 }
 
 export async function archiveUser(id: string): Promise<void> {
