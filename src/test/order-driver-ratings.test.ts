@@ -249,29 +249,19 @@ it('maps store ratings defensively and never leaks another store rating', () => 
   ]);
 });
 
-it('confirms a delivery order atomically with the chosen driver (backend rule)', async () => {
+it('confirms a delivery order without selecting a driver before Ready (status 3)', async () => {
   const pending: Order = { ...readyOrder, status: 'pending', deliveryDriverId: undefined, deliveryDriver: undefined };
-  const updateOrderStatus = vi.fn().mockResolvedValue({
-    ...pending,
-    status: 'confirmed',
-    deliveryDriverId: driverId,
-    deliveryDriver: {
-      id: driverId,
-      name: driver.name,
-      phoneNumber: driver.phoneNumber,
-      motorcycleNumber: driver.motorcycleNumber,
-    },
-  });
+  const updateOrderStatus = vi.fn().mockResolvedValue({ ...pending, status: 'confirmed' });
   const cubit = new OrdersCubit({
     getOrders: vi.fn().mockResolvedValue(pageOf([pending])),
     updateOrderStatus,
   });
   cubit.setScope(scope);
   await vi.waitFor(() => expect(cubit.getState().status).toBe('success'));
-  expect(await cubit.updateStatus(pending.id, 'confirmed', driver)).toBe(true);
-  expect(updateOrderStatus).toHaveBeenCalledWith(scope, pending.id, 'confirmed', undefined, driverId);
+  expect(await cubit.updateStatus(pending.id, 'confirmed')).toBe(true);
+  expect(updateOrderStatus).toHaveBeenCalledWith(scope, pending.id, 'confirmed', undefined, undefined);
   expect(cubit.getState().orders[0].status).toBe('confirmed');
-  expect(cubit.getState().orders[0].deliveryDriverId).toBe(driverId);
+  expect(cubit.getState().orders[0].deliveryDriverId).toBeUndefined();
   cubit.clearScope();
 });
 

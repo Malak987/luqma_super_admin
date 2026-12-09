@@ -37,10 +37,6 @@ export const en = {
   'orders.driverMotorcycle': 'Motorcycle',
   'orders.driverBeforeDispatch': 'Assign a delivery driver before moving this order to On the way.',
   'orders.driverAssignSuccess': 'Delivery driver assigned. The order is still Ready.',
-  'orders.driverRequiredOnAccept':
-    'Accepting a delivery order requires choosing one of your restaurant drivers first — the order is accepted and the driver assigned in one step.',
-  'orders.confirmWithDriver': 'Accept order with this driver',
-  'orders.driverBeforeConfirm': 'Choose a delivery driver below to accept this order.',
   'orders.today': "Today's orders",
   'orders.sequence': 'Order {count}',
   'orders.callCustomer': 'Call customer',
