@@ -158,6 +158,7 @@ export interface AdminUser {
   userName: string | null;
   email: string | null;
   phoneNumber: string | null;
+  phoneNumberConfirmed: boolean | null;
   role: string | null;
   isArchived: boolean | null;
   createdAt: string | null;
@@ -172,6 +173,12 @@ export function parseAdminUser(record: Record<string, unknown>): AdminUser | nul
     userName: firstString(record, ['userName', 'name', 'fullName']),
     email: firstString(record, ['email']),
     phoneNumber: firstString(record, ['phoneNumber', 'phone']),
+    phoneNumberConfirmed: firstBoolean(record, [
+      'phoneNumberConfirmed',
+      'isPhoneNumberConfirmed',
+      'phoneConfirmed',
+      'isPhoneConfirmed',
+    ]),
     role: typeof roleRaw === 'string' ? roleRaw : typeof roleRaw === 'number' ? String(roleRaw) : null,
     isArchived: firstBoolean(record, ['isArchived', 'archived', 'isDeleted', 'isBlocked']),
     // Live DTO uses `createAt` (verified 2026-12-03 with a Super Admin token).
