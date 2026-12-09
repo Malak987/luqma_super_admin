@@ -82,6 +82,16 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       return true;
     }
   });
+  const [backgroundNotificationsEnabled, setBackgroundNotificationsEnabledState] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('luqma.backgroundAlerts') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(
+    () => typeof Notification === 'undefined' ? 'unsupported' : Notification.permission,
+  );
 
   const knownIdsRef = useRef<Set<string>>(new Set());
   const statusRef = useRef<Map<string, OrderStatus>>(new Map());
@@ -174,15 +184,30 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       if (soundEnabledRef.current) playNewOrderSound();
       const newest = fresh.find((item) => item.kind === 'new-order');
       if (newest) {
-        toast(
-          `${t('notifications.newOrder')} · ${newest.customerName || t('orders.unknownCustomer')} · ${formatCurrency(newest.total, locale)}`,
-          'info',
-        );
+        const body = `${newest.customerName || t('orders.unknownCustomer')} · ${formatCurrency(newest.total, locale)}`;
+        toast(`${t('notifications.newOrder')} · ${body}`, 'info');
+        if (backgroundNotificationsEnabled && document.visibilityState !== 'visible' && notificationPermission === 'granted') {
+          try {
+            const alert = new Notification(t('notifications.newOrder'), { body, icon: '/favicon.png', tag: newest.id });
+            alert.onclick = () => { window.focus(); alert.close(); };
+          } catch { /* The browser may suppress system notifications. */ }
+        }
       }
-    } else if (hasNewReady && soundEnabledRef.current) {
-      playReadySound();
+    } else if (hasNewReady) {
+      if (soundEnabledRef.current) playReadySound();
+      const newest = fresh.find((item) => item.kind === 'ready-order');
+      if (newest && backgroundNotificationsEnabled && document.visibilityState !== 'visible' && notificationPermission === 'granted') {
+        try {
+          const alert = new Notification(t('notifications.readyOrder'), {
+            body: `${t('orders.orderId')} ${newest.orderRef}`,
+            icon: '/favicon.png',
+            tag: newest.id,
+          });
+          alert.onclick = () => { window.focus(); alert.close(); };
+        } catch { /* The browser may suppress system notifications. */ }
+      }
     }
-  }, [scope, storeId, persistNotifications, toast, t, locale]);
+  }, [scope, storeId, persistNotifications, toast, t, locale, backgroundNotificationsEnabled, notificationPermission]);
 
   useEffect(() => {
     if (!scope) return;
@@ -210,6 +235,26 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     });
   }, [persistNotifications]);
 
+  const setBackgroundNotificationsEnabled = useCallback(async (enabled: boolean): Promise<boolean> => {
+    if (!enabled) {
+      setBackgroundNotificationsEnabledState(false);
+      try { window.localStorage.setItem('luqma.backgroundAlerts', '0'); } catch { /* ignore */ }
+      return true;
+    }
+    if (typeof Notification === 'undefined') {
+      setNotificationPermission('unsupported');
+      return false;
+    }
+    const permission = Notification.permission === 'granted'
+      ? 'granted'
+      : await Notification.requestPermission();
+    setNotificationPermission(permission);
+    const permitted = permission === 'granted';
+    setBackgroundNotificationsEnabledState(permitted);
+    try { window.localStorage.setItem('luqma.backgroundAlerts', permitted ? '1' : '0'); } catch { /* ignore */ }
+    return permitted;
+  }, []);
+
   const setSoundEnabled = useCallback((enabled: boolean) => {
     setSoundEnabledState(enabled);
     soundEnabledRef.current = enabled;
@@ -230,10 +275,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       unreadCount: notifications.filter((item) => !item.read).length,
       soundEnabled,
       setSoundEnabled,
+      backgroundNotificationsEnabled,
+      setBackgroundNotificationsEnabled,
+      notificationPermission,
       markRead,
       markAllRead,
     }),
-    [notifications, soundEnabled, setSoundEnabled, markRead, markAllRead],
+    [notifications, soundEnabled, setSoundEnabled, backgroundNotificationsEnabled, setBackgroundNotificationsEnabled, notificationPermission, markRead, markAllRead],
   );
 
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;

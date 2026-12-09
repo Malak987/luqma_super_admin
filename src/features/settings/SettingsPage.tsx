@@ -6,12 +6,14 @@ import { cx } from '../../lib/cx';
 import { Badge, Switch } from '../../components/ui/Primitives';
 import { PageHeader, SectionCard } from '../../components/ui/Panel';
 import { ProfileSettingsCard } from '../profile/ui/ProfileSettingsCard';
+import { useNotifications } from '../notifications/context';
 import { RestaurantSettingsCard } from '../store/ui/RestaurantSettingsCard';
 import styles from './SettingsPage.module.css';
 
 export default function SettingsPage() {
   const { t, locale, setLocale } = useI18n();
   const { theme, setTheme } = useTheme();
+  const { backgroundNotificationsEnabled, setBackgroundNotificationsEnabled, notificationPermission } = useNotifications();
 
   const [prefs, setPrefs] = useState({
     email: true,
@@ -128,14 +130,22 @@ export default function SettingsPage() {
                 <div className={styles.prefRow} key={key}>
                   <div className={styles.prefCopy}>
                     <p className={styles.prefTitle}>{t(titleKey)}</p>
-                    <p className={styles.prefDesc}>{t(descKey)}</p>
+                    <p className={styles.prefDesc}>
+                      {t(descKey)}
+                      {key === 'push' && notificationPermission === 'denied' ? ` ${t('settings.notificationPermissionDenied')}` : ''}
+                      {key === 'push' && notificationPermission === 'unsupported' ? ` ${t('settings.notificationUnsupported')}` : ''}
+                    </p>
                   </div>
                   <Switch
-                    checked={prefs[key]}
+                    checked={key === 'push' ? backgroundNotificationsEnabled : prefs[key]}
                     label={t(titleKey)}
-                    onChange={(checked) =>
-                      setPrefs((current) => ({ ...current, [key]: checked }))
-                    }
+                    onChange={(checked) => {
+                      if (key === 'push') {
+                        void setBackgroundNotificationsEnabled(checked);
+                      } else {
+                        setPrefs((current) => ({ ...current, [key]: checked }));
+                      }
+                    }}
                   />
                 </div>
               ))}

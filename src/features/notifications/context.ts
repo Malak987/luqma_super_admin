@@ -18,6 +18,9 @@ export interface NotificationsContextValue {
   unreadCount: number;
   soundEnabled: boolean;
   setSoundEnabled: (enabled: boolean) => void;
+  backgroundNotificationsEnabled: boolean;
+  setBackgroundNotificationsEnabled: (enabled: boolean) => Promise<boolean>;
+  notificationPermission: NotificationPermission | 'unsupported';
   markRead: (id: string) => void;
   markAllRead: () => void;
 }
@@ -29,6 +32,9 @@ const FALLBACK_NOTIFICATIONS: NotificationsContextValue = {
   unreadCount: 0,
   soundEnabled: false,
   setSoundEnabled: () => undefined,
+  backgroundNotificationsEnabled: false,
+  setBackgroundNotificationsEnabled: async () => false,
+  notificationPermission: 'unsupported',
   markRead: () => undefined,
   markAllRead: () => undefined,
 };
