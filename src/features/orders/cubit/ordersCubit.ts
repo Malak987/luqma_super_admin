@@ -305,12 +305,9 @@ export class OrdersCubit {
    * active status filter no longer matches, the order leaves the list.
    * Returns true on success so the UI can toast accordingly.
    *
-   * Verified live backend rule (2026-12-03): accepting a delivery order
-   * (Pending → Confirmed) is rejected with HTTP 400 unless a
-   * `deliveryDriverId` of the same store is sent in the same request
-   * ("يجب اختيار سائق التوصيل عند قبول طلب التوصيل"). Pass `driver` for that
-   * transition so acceptance and assignment happen atomically. Later
-   * transitions keep the already-assigned driver automatically.
+   * Driver selection is deliberately separate from acceptance. It becomes
+   * available only after the order reaches Ready (status 3), via assignDriver;
+   * later status transitions preserve any driver already assigned.
    */
   async updateStatus(
     id: string,
@@ -323,10 +320,9 @@ export class OrdersCubit {
     }
     const current = this.state.orders.find((order) => order.id === id);
     if (!current || !allowedOwnerStatuses(current.status, current.orderType).includes(status)) return false;
-    if (driver) {
-      if (!driver.isActive) return false;
-      if (driver.storeId && !sameUuid(driver.storeId, scope.storeId)) return false;
-    }
+    // Never combine status advancement with driver assignment. The driver is
+    // selected separately once this order is already Ready (status 3).
+    if (driver) return false;
     this.controller?.abort();
     this.controller = null;
     this.requestId += 1;
@@ -335,7 +331,7 @@ export class OrdersCubit {
 
     try {
       const updated = await this.repository.updateOrderStatus(
-        scope, id, status, undefined, driver?.id ?? current.deliveryDriverId ?? undefined,
+        scope, id, status, undefined, current.deliveryDriverId ?? undefined,
       );
       if (this.scopeRevision !== scopeRevision) {
         return false;

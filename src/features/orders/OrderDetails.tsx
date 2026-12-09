@@ -121,14 +121,9 @@ export function OrderDetailsPanel({
   const orderId = order.id;
   const orderStatus = order.status;
   const assignable = canAssignDeliveryDriver(order.status, order.orderType) && !order.deliveryDriverId;
-  // Verified backend rule: a delivery order cannot be accepted
-  // (Pending -> Confirmed) without a deliveryDriverId in the same request,
-  // so the driver picker is already required while the order is Pending.
-  const awaitingConfirmDriver =
-    order.orderType === 'delivery' && order.status === 'pending' && !order.deliveryDriverId;
-  const showDriverPicker = Boolean(
-    (assignable && onAssignDriver) || (awaitingConfirmDriver && onUpdateStatus),
-  );
+  // Driver assignment is available only after preparation, once the order has
+  // reached Ready (status 3); confirming an order does not select a driver.
+  const showDriverPicker = Boolean(assignable && onAssignDriver);
 
   useEffect(() => {
     setSelectedStatus(orderStatus);
@@ -206,7 +201,6 @@ export function OrderDetailsPanel({
   const currentStepIndex = steps.indexOf(order.status);
   const needsDriverBeforeDispatch =
     nextStatus === 'on_the_way' && !order.deliveryDriverId;
-  const needsDriverForConfirm = awaitingConfirmDriver && nextStatus === 'confirmed';
   const selectedDriver = drivers?.find((driver) => driver.id === selectedDriverId) ?? null;
 
   return (
@@ -244,14 +238,8 @@ export function OrderDetailsPanel({
           <Button
             size="sm"
             loading={updating}
-            disabled={needsDriverBeforeDispatch || needsDriverForConfirm}
-            title={
-              needsDriverForConfirm
-                ? t('orders.driverBeforeConfirm')
-                : needsDriverBeforeDispatch
-                  ? t('orders.driverBeforeDispatch')
-                  : undefined
-            }
+            disabled={needsDriverBeforeDispatch}
+            title={needsDriverBeforeDispatch ? t('orders.driverBeforeDispatch') : undefined}
             icon={<Check size={14} strokeWidth={2} aria-hidden="true" />}
             onClick={() => void onUpdateStatus(order.id, nextStatus)}
           >
@@ -367,9 +355,7 @@ export function OrderDetailsPanel({
       {showDriverPicker && (
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>{t('orders.driverAssignTitle')}</h3>
-          <p className={styles.driverNote}>
-            {awaitingConfirmDriver ? t('orders.driverRequiredOnAccept') : t('orders.driverAssignNote')}
-          </p>
+          <p className={styles.driverNote}>{t('orders.driverAssignNote')}</p>
           {driversError ? (
             <p className={styles.driverError} role="alert">
               {t('orders.driverLoadError')}
@@ -428,16 +414,12 @@ export function OrderDetailsPanel({
                 disabled={!selectedDriver}
                 icon={<Bike size={15} strokeWidth={1.9} aria-hidden="true" />}
                 onClick={() => {
-                  if (!selectedDriver) return;
-                  if (awaitingConfirmDriver && onUpdateStatus) {
-                    // Accept + assign atomically: { status: 1, deliveryDriverId }.
-                    void onUpdateStatus(order.id, 'confirmed', selectedDriver);
-                  } else if (onAssignDriver) {
+                  if (selectedDriver && onAssignDriver) {
                     void onAssignDriver(order.id, selectedDriver);
                   }
                 }}
               >
-                {awaitingConfirmDriver ? t('orders.confirmWithDriver') : t('orders.driverAssign')}
+                {t('orders.driverAssign')}
               </Button>
             </>
           )}

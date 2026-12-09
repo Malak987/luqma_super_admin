@@ -39,10 +39,6 @@ export const ar: Dictionary = {
   'orders.driverMotorcycle': 'الموتوسيكل',
   'orders.driverBeforeDispatch': 'أسند سائق توصيل أولًا قبل نقل الطلب إلى «في الطريق».',
   'orders.driverAssignSuccess': 'تم إسناد سائق التوصيل. الطلب ما زال جاهزًا.',
-  'orders.driverRequiredOnAccept':
-    'قبول طلب التوصيل بيشترط اختيار سائق من سائقي مطعمك الأول — القبول وإسناد السائق بيتموا في خطوة واحدة.',
-  'orders.confirmWithDriver': 'قبول الطلب مع السائق',
-  'orders.driverBeforeConfirm': 'اختار سائق التوصيل من تحت عشان تقبل الطلب.',
   'orders.today': 'طلبات اليوم',
   'orders.sequence': 'طلب رقم {count}',
   'orders.callCustomer': 'اتصال بالعميل',
