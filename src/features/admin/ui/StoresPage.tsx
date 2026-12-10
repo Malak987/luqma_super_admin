@@ -152,13 +152,34 @@ export default function StoresPage() {
   }, [selected, tab, menuCategoryFilter]);
 
   useEffect(() => {
-    getCuisines()
-      .then(setCuisineOptions)
-      .catch(() => undefined);
     getMainCategories()
       .then(setMainCategoryOptions)
       .catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!form.mainCategoryId) {
+      setCuisineOptions([]);
+      setSelectedCuisines([]);
+      return () => {
+        active = false;
+      };
+    }
+
+    setCuisineOptions([]);
+    setSelectedCuisines([]);
+    getCuisines({ mainCategoryId: form.mainCategoryId })
+      .then((cuisines) => {
+        if (active) setCuisineOptions(cuisines);
+      })
+      .catch(() => {
+        if (active) setCuisineOptions([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [form.mainCategoryId]);
 
   const load = useCallback(async (silent = false) => {
     if (!silent) {
