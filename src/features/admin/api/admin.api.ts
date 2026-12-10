@@ -504,13 +504,7 @@ export async function setMainCategoryActive(id: string, isActive: boolean): Prom
   await mutate(`/api/MainCategory/SetActive/${encodeURIComponent(id)}`, { method: 'PUT', body: { isActive } });
 }
 
-/**
- * Main-category edit, mirroring Cuisine's Update contract. NOTE: the live
- * API does not expose this route yet (verified 2026-12-03 — every verb/path
- * variant answers 404; backend ticket BUG-04). The call is wired so the
- * edit works the moment the backend ships it; until then the server error
- * surfaces verbatim in the catalog screen.
- */
+/** Updates an existing main category using the API's PUT /Update/{id} contract. */
 export async function updateMainCategory(id: string, body: { nameAr: string; nameEn: string; iconUrl: string | null; displayOrder: number; isActive: boolean }): Promise<void> {
   await mutate(`/api/MainCategory/Update/${encodeURIComponent(id)}`, { method: 'PUT', body });
 }

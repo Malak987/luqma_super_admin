@@ -110,10 +110,7 @@ export default function CatalogPage() {
           isActive,
         };
         if (editing) {
-          // MainCategory edit goes to the (backend-pending) Update route —
-          // it must NEVER fall back to Create, which silently duplicated
-          // the category. Until BUG-04 ships, the server refusal is shown
-          // verbatim so the admin knows exactly where things stand.
+          // Keep edits on the Update route so they cannot silently create duplicates.
           try {
             await updateMainCategory(editing.id, body);
             toast(t('admin.catalog.updated'), 'success');
