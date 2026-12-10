@@ -144,14 +144,6 @@ function OrdersContent() {
     return ok;
   };
 
-  const handleAssignDriver = async (id: string, driver: DeliveryDriverData): Promise<boolean> => {
-    const ok = await cubit.assignDriver(id, driver);
-    toast(
-      ok ? t('orders.driverAssignSuccess') : t('orders.driverAssignError'),
-      ok ? 'success' : 'error',
-    );
-    return ok;
-  };
 
   const isForbiddenError =
     state.error instanceof ApiError &&
@@ -347,7 +339,6 @@ function OrdersContent() {
                 updating={state.updatingId === selectedOrder.id}
                 onClose={() => setOpenedOrder(null)}
                 onUpdateStatus={handleUpdateStatus}
-                onAssignDriver={handleAssignDriver}
               />
             </Panel>
           )}

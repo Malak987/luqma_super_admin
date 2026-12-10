@@ -41,7 +41,6 @@ import { orderLineName, searchDisplayId, orderMinutesAgo, type Order } from './d
 import {
   ORDER_STATUS_FLOW,
   allowedOwnerStatuses,
-  canAssignDeliveryDriver,
   canUpdateOrderStatus,
   getNextOrderStatus,
   type OrderStatus,
@@ -64,7 +63,6 @@ export interface OrderDetailsProps {
     status: OrderStatus,
     driver?: DeliveryDriverData,
   ) => Promise<boolean>;
-  onAssignDriver?: (id: string, driver: DeliveryDriverData) => Promise<boolean>;
 }
 
 const ORDER_TYPE_LABEL_KEY: Record<Order['orderType'], 'orders.typeDelivery' | 'orders.typePickup' | 'orders.typeDineIn'> = {
@@ -98,7 +96,6 @@ export function OrderDetailsPanel({
   previewMinutesAgo,
   onClose,
   onUpdateStatus,
-  onAssignDriver,
 }: OrderDetailsProps) {
   const { t, locale } = useI18n();
   const { scope } = useStore();
@@ -120,14 +117,14 @@ export function OrderDetailsPanel({
 
   const orderId = order.id;
   const orderStatus = order.status;
-  const assignable = canAssignDeliveryDriver(order.status, order.orderType) && !order.deliveryDriverId;
-  // Driver assignment is available only after preparation, once the order has
-  // reached Ready (status 3); confirming an order does not select a driver.
-  const showDriverPicker = Boolean(assignable && onAssignDriver);
+  // Select a delivery driver while dispatching a Ready order (status 3 → 4).
+  const showDriverPicker =
+    order.status === 'ready' && order.orderType === 'delivery' && Boolean(onUpdateStatus);
 
   useEffect(() => {
     setSelectedStatus(orderStatus);
-  }, [orderId, orderStatus]);
+    setSelectedDriverId(order.deliveryDriverId ?? '');
+  }, [orderId, orderStatus, order.deliveryDriverId]);
 
   useEffect(() => {
     setInvoiceOpen(false);
@@ -199,9 +196,9 @@ export function OrderDetailsPanel({
   const canUpdate = canUpdateOrderStatus(order.status);
   const steps = timelineSteps(order);
   const currentStepIndex = steps.indexOf(order.status);
-  const needsDriverBeforeDispatch =
-    nextStatus === 'on_the_way' && !order.deliveryDriverId;
   const selectedDriver = drivers?.find((driver) => driver.id === selectedDriverId) ?? null;
+  const needsDriverBeforeDispatch =
+    nextStatus === 'on_the_way' && !selectedDriver;
 
   return (
     <section className={styles.detailsPanel} aria-label={t('orders.drawerTitle')}>
@@ -241,7 +238,9 @@ export function OrderDetailsPanel({
             disabled={needsDriverBeforeDispatch}
             title={needsDriverBeforeDispatch ? t('orders.driverBeforeDispatch') : undefined}
             icon={<Check size={14} strokeWidth={2} aria-hidden="true" />}
-            onClick={() => void onUpdateStatus(order.id, nextStatus)}
+            onClick={() =>
+              void onUpdateStatus(order.id, nextStatus, nextStatus === 'on_the_way' ? selectedDriver ?? undefined : undefined)
+            }
           >
             {t('orders.advanceTo', { status: t(orderStatusMeta[nextStatus].labelKey) })}
           </Button>
@@ -408,19 +407,6 @@ export function OrderDetailsPanel({
                   </button>
                 ))}
               </div>
-              <Button
-                size="sm"
-                loading={updating}
-                disabled={!selectedDriver}
-                icon={<Bike size={15} strokeWidth={1.9} aria-hidden="true" />}
-                onClick={() => {
-                  if (selectedDriver && onAssignDriver) {
-                    void onAssignDriver(order.id, selectedDriver);
-                  }
-                }}
-              >
-                {t('orders.driverAssign')}
-              </Button>
             </>
           )}
         </section>
@@ -855,12 +841,15 @@ export function OrderDetailsPanel({
               loading={updating}
               disabled={
                 selectedStatus === order.status ||
-                (selectedStatus === 'on_the_way' && !order.deliveryDriverId) ||
-                (selectedStatus === 'confirmed' &&
-                  order.orderType === 'delivery' &&
-                  !order.deliveryDriverId)
+                (selectedStatus === 'on_the_way' && !selectedDriver)
               }
-              onClick={() => void onUpdateStatus(order.id, selectedStatus)}
+              onClick={() =>
+                void onUpdateStatus(
+                  order.id,
+                  selectedStatus,
+                  selectedStatus === 'on_the_way' ? selectedDriver ?? undefined : undefined,
+                )
+              }
             >
               {t('orders.applyStatus')}
             </Button>
