@@ -7,7 +7,7 @@ import { useToast } from '../../../components/feedback/ToastContext';
 import { resolveAssetUrl } from '../../../lib/api/media';
 import { Button } from '../../../components/ui/Button';
 import { Dialog } from '../../../components/ui/Dialog';
-import { Input } from '../../../components/ui/Field';
+import { Input, Select } from '../../../components/ui/Field';
 import { EmptyState, PageHeader, SectionCard } from '../../../components/ui/Panel';
 import { Switch } from '../../../components/ui/Primitives';
 import {
@@ -27,7 +27,7 @@ import styles from './Admin.module.css';
 
 type Kind = 'main' | 'cuisine';
 
-const EMPTY_FORM = { nameAr: '', nameEn: '', displayOrder: '0', iconUrl: '' };
+const EMPTY_FORM = { nameAr: '', nameEn: '', displayOrder: '0', iconUrl: '', mainCategoryId: '' };
 
 /** Platform catalog — MainCategory + Cuisine administration. */
 export default function CatalogPage() {
@@ -75,6 +75,7 @@ export default function CatalogPage() {
       nameEn: entry.nameEn ?? '',
       displayOrder: String(entry.displayOrder ?? 0),
       iconUrl: entry.iconUrl ?? '',
+      mainCategoryId: entry.mainCategoryId ?? '',
     });
   };
 
@@ -98,15 +99,16 @@ export default function CatalogPage() {
     if (!dialogKind) return;
     setBusy(true);
     try {
-      const body = {
-        nameAr: form.nameAr.trim(),
-        nameEn: form.nameEn.trim(),
-        iconUrl: form.iconUrl.trim() === '' ? null : form.iconUrl.trim(),
-        imageUrl: form.iconUrl.trim() === '' ? null : form.iconUrl.trim(),
-        displayOrder: Number(form.displayOrder) || 0,
-        isActive: editing?.isActive ?? true,
-      };
+      const displayOrder = Number(form.displayOrder) || 0;
+      const isActive = editing?.isActive ?? true;
       if (dialogKind === 'main') {
+        const body = {
+          nameAr: form.nameAr.trim(),
+          nameEn: form.nameEn.trim(),
+          iconUrl: form.iconUrl.trim() === '' ? null : form.iconUrl.trim(),
+          displayOrder,
+          isActive,
+        };
         if (editing) {
           // MainCategory edit goes to the (backend-pending) Update route —
           // it must NEVER fall back to Create, which silently duplicated
@@ -124,12 +126,26 @@ export default function CatalogPage() {
           await createMainCategory(body);
           toast(t('admin.catalog.created'), 'success');
         }
-      } else if (editing) {
-        await updateCuisine(editing.id, body);
-        toast(t('admin.catalog.updated'), 'success');
       } else {
-        await createCuisine(body);
-        toast(t('admin.catalog.created'), 'success');
+        if (!mainCategories.some((category) => category.id === form.mainCategoryId)) {
+          toast(t('admin.catalog.chooseMainCategory'), 'error');
+          return;
+        }
+        const body = {
+          nameAr: form.nameAr.trim(),
+          nameEn: form.nameEn.trim(),
+          imageUrl: form.iconUrl.trim() === '' ? null : form.iconUrl.trim(),
+          displayOrder,
+          isActive,
+          mainCategoryId: form.mainCategoryId,
+        };
+        if (editing) {
+          await updateCuisine(editing.id, body);
+          toast(t('admin.catalog.updated'), 'success');
+        } else {
+          await createCuisine(body);
+          toast(t('admin.catalog.created'), 'success');
+        }
       }
       setDialogKind(null);
       await load();
@@ -160,6 +176,7 @@ export default function CatalogPage() {
       <ul className={styles.cardsGrid}>
         {rows.map((entry) => {
           const src = entry.iconUrl ? resolveAssetUrl(entry.iconUrl) : null;
+          const parentCategory = mainCategories.find((category) => category.id === entry.mainCategoryId);
           const name = catalogName(entry, locale);
           return (
             <li className={styles.entityCard} key={entry.id}>
@@ -187,6 +204,11 @@ export default function CatalogPage() {
                   <span className={styles.cardSub}>
                     {entry.nameAr && entry.nameEn ? `${entry.nameAr} · ${entry.nameEn}` : ''}
                   </span>
+                  {kind === 'cuisine' && (
+                    <span className={styles.cardSub}>
+                      {t('admin.catalog.belongsToCategory')}: {parentCategory ? catalogName(parentCategory, locale) : t('admin.catalog.categoryUnknown')}
+                    </span>
+                  )}
                 </div>
                 <span className={`${styles.pill} ${entry.isActive ? styles.pillSuccess : styles.pillMuted}`}>
                   {entry.isActive ? t('admin.stores.active') : t('admin.stores.inactive')}
@@ -276,6 +298,18 @@ export default function CatalogPage() {
         <div className={styles.formGrid}>
           <Input label={t('admin.catalog.nameAr')} value={form.nameAr} onChange={(e) => setForm({ ...form, nameAr: e.target.value })} />
           <Input label={t('admin.catalog.nameEn')} value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} />
+          {dialogKind === 'cuisine' && (
+            <Select
+              label={t('admin.catalog.mainCategory')}
+              required
+              value={form.mainCategoryId}
+              onChange={(e) => setForm({ ...form, mainCategoryId: e.target.value })}
+              options={[
+                { value: '', label: t('admin.catalog.chooseMainCategory') },
+                ...mainCategories.map((category) => ({ value: category.id, label: catalogName(category, locale) })),
+              ]}
+            />
+          )}
           <Input label={t('admin.catalog.order')} type="number" value={form.displayOrder} onChange={(e) => setForm({ ...form, displayOrder: e.target.value })} />
           <div>
             <Input label={t('admin.item.image')} value={form.iconUrl} onChange={(e) => setForm({ ...form, iconUrl: e.target.value })} placeholder="https://…" />

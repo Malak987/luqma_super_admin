@@ -6,15 +6,19 @@ import {
   collectCommission,
   confirmUserPhoneNumber,
   createAdvertisement,
+  createCuisine,
   createOffer,
   deleteOffer,
   createStore,
   getAllUsers,
+  getCuisines,
+  getMainCategories,
   getMenuItemsByCategory,
   getOfferById,
   getOffers,
   setStoreActive,
   updateCommissionRate,
+  updateCuisine,
   updateOffer,
   updateStore,
 } from '../features/admin/api/admin.api';
@@ -180,6 +184,53 @@ describe('Super Admin API wiring', () => {
     ]);
     expect(JSON.parse(calls[2].init.body as string)).toEqual({ storeId: STORE_ID, ...input });
     expect(JSON.parse(calls[3].init.body as string)).toEqual(input);
+  });
+
+  it('loads main categories and cuisines, preserving a cuisine mainCategoryId from the response', async () => {
+    const categoryId = '7ddbaf9e-33fa-4d70-b3ec-1d60bf90864b';
+    const cuisineId = '8ddbaf9e-33fa-4d70-b3ec-1d60bf90864c';
+    const calls = stubFetch((url) => url.includes('/Cuisine/GetAll')
+      ? envelope([{ id: cuisineId, nameAr: 'شرقي', nameEn: 'Oriental', mainCategoryId: categoryId }])
+      : envelope([{ id: categoryId, nameAr: 'مطاعم', nameEn: 'Restaurants' }]),
+    );
+    const [categories, cuisines] = await Promise.all([getMainCategories(), getCuisines()]);
+    expect(calls.map((call) => call.url)).toEqual([
+      'https://luqma-api.runasp.net/api/MainCategory/GetAll',
+      'https://luqma-api.runasp.net/api/Cuisine/GetAll',
+    ]);
+    expect(cuisines[0].mainCategoryId).toBe(categoryId);
+    expect(categories[0].id).toBe(categoryId);
+  });
+
+  it('POSTs the required mainCategoryId when creating a cuisine and includes it on updates', async () => {
+    const categoryId = '7ddbaf9e-33fa-4d70-b3ec-1d60bf90864b';
+    const cuisineId = '8ddbaf9e-33fa-4d70-b3ec-1d60bf90864c';
+    const body = {
+      nameAr: 'شرقي',
+      nameEn: 'Oriental',
+      imageUrl: '/images/cuisines/oriental.webp',
+      displayOrder: 4,
+      isActive: true,
+      mainCategoryId: categoryId,
+    };
+    const calls = stubFetch(() => envelope({ id: cuisineId, ...body }));
+    await createCuisine(body);
+    await updateCuisine(cuisineId, body);
+    expect(calls.map((call) => [call.init.method, call.url])).toEqual([
+      ['POST', 'https://luqma-api.runasp.net/api/Cuisine/Create'],
+      ['PUT', `https://luqma-api.runasp.net/api/Cuisine/Update/${cuisineId}`],
+    ]);
+    expect(JSON.parse(calls[0].init.body as string)).toEqual(body);
+    expect(JSON.parse(calls[1].init.body as string)).toEqual(body);
+  });
+
+  it('does not send a cuisine mutation without a valid main-category UUID', async () => {
+    const calls = stubFetch(() => envelope(null));
+    await expect(createCuisine({
+      nameAr: 'شرقي', nameEn: 'Oriental', imageUrl: null, displayOrder: 0,
+      isActive: true, mainCategoryId: '',
+    })).rejects.toMatchObject({ kind: 'invalid-request' });
+    expect(calls).toHaveLength(0);
   });
 
   it('confirms a customer phone with POST ConfirmPhoneNumber/{id} and no body', async () => {

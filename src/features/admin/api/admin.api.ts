@@ -1,6 +1,7 @@
 import { apiRequest } from '../../../lib/api/client';
 import { isApiEnvelope } from '../../../lib/api/envelope';
 import { ApiError } from '../../../lib/api/errors';
+import { isUuid } from '../../../lib/uuid';
 import { uploadMultipartFile } from '../../../lib/api/upload';
 import { orderStatusToInt } from '../../orders/domain/orderStatus';
 import {
@@ -478,8 +479,6 @@ export async function updatePlatformOrderStatus(
   nextStatus: PlatformOrder['status'],
   driverId?: string | null,
 ): Promise<void> {
-  // The backend rejects accepting a delivery order without a driver
-  // (400 «يجب اختيار سائق التوصيل عند قبول طلب التوصيل»).
   const effectiveDriverId = driverId ?? order.deliveryDriverId;
   await mutate(`/api/Order/UpdateStatus/${encodeURIComponent(order.id)}`, {
     method: 'PUT',
@@ -521,11 +520,28 @@ export async function getCuisines(): Promise<CatalogEntry[]> {
   return parsePaged(data, parseCatalogEntry).items;
 }
 
-export async function createCuisine(body: { nameAr: string; nameEn: string; imageUrl: string | null; displayOrder: number; isActive: boolean }): Promise<void> {
+export interface SaveCuisineRequest {
+  nameAr: string;
+  nameEn: string;
+  imageUrl: string | null;
+  displayOrder: number;
+  isActive: boolean;
+  mainCategoryId: string;
+}
+
+function requireCuisineCategoryId(id: string): void {
+  if (!isUuid(id)) {
+    throw new ApiError('invalid-request', 'Cuisine mainCategoryId must be a valid UUID.');
+  }
+}
+
+export async function createCuisine(body: SaveCuisineRequest): Promise<void> {
+  requireCuisineCategoryId(body.mainCategoryId);
   await mutate('/api/Cuisine/Create', { method: 'POST', body });
 }
 
-export async function updateCuisine(id: string, body: { nameAr: string; nameEn: string; imageUrl: string | null; displayOrder: number; isActive: boolean }): Promise<void> {
+export async function updateCuisine(id: string, body: SaveCuisineRequest): Promise<void> {
+  requireCuisineCategoryId(body.mainCategoryId);
   await mutate(`/api/Cuisine/Update/${encodeURIComponent(id)}`, { method: 'PUT', body });
 }
 

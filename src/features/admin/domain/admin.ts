@@ -480,6 +480,8 @@ export interface CatalogEntry {
   displayOrder: number | null;
   isActive: boolean;
   storeId: string | null;
+  /** Parent category for Cuisine entries, supplied by the Cuisine API. */
+  mainCategoryId: string | null;
 }
 
 export function catalogName(entry: CatalogEntry, locale: Locale): string {
@@ -497,6 +499,7 @@ export function parseCatalogEntry(record: Record<string, unknown>): CatalogEntry
     displayOrder: firstNumber(record, ['displayOrder', 'sortOrder']),
     isActive: firstBoolean(record, ['isActive', 'active']) ?? true,
     storeId: firstString(record, ['storeId']),
+    mainCategoryId: firstString(record, ['mainCategoryId']),
   };
 }
 
