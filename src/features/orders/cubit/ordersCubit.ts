@@ -305,10 +305,8 @@ export class OrdersCubit {
    * active status filter no longer matches, the order leaves the list.
    * Returns true on success so the UI can toast accordingly.
    *
-   * Driver selection is deliberately separate from acceptance. It becomes
-   * available only after the order reaches Ready (status 3), via assignDriver;
-   * the driver ID is sent only when moving Ready → OnTheWay; other status
-   * updates explicitly send a null driver ID as required by the API contract.
+   * Driver selection happens with the Ready → OnTheWay transition (status 3 → 4).
+   * Other status updates explicitly send a null driver ID as required by the API.
    */
   async updateStatus(
     id: string,
@@ -321,9 +319,13 @@ export class OrdersCubit {
     }
     const current = this.state.orders.find((order) => order.id === id);
     if (!current || !allowedOwnerStatuses(current.status, current.orderType).includes(status)) return false;
-    // Never combine status advancement with driver assignment. The driver is
-    // selected separately once this order is already Ready (status 3).
-    if (driver) return false;
+    const dispatchingDelivery = current.status === 'ready' && status === 'on_the_way';
+    if (dispatchingDelivery) {
+      if (current.orderType !== 'delivery' || !driver || !driver.isActive) return false;
+      if (driver.storeId && !sameUuid(driver.storeId, scope.storeId)) return false;
+    } else if (driver) {
+      return false;
+    }
     this.controller?.abort();
     this.controller = null;
     this.requestId += 1;
@@ -331,10 +333,7 @@ export class OrdersCubit {
     this.emit({ updatingId: id, updateError: null });
 
     try {
-      const driverIdForDispatch =
-        current.status === 'ready' && status === 'on_the_way'
-          ? current.deliveryDriverId ?? null
-          : null;
+      const driverIdForDispatch = dispatchingDelivery ? driver!.id : null;
       const updated = await this.repository.updateOrderStatus(
         scope, id, status, undefined, driverIdForDispatch,
       );

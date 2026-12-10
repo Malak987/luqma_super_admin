@@ -200,7 +200,7 @@ it('preserves the assigned driver when the order advances to OnTheWay', async ()
   });
   cubit.setScope(scope);
   await vi.waitFor(() => expect(cubit.getState().status).toBe('success'));
-  expect(await cubit.updateStatus(withDriver.id, 'on_the_way')).toBe(true);
+  expect(await cubit.updateStatus(withDriver.id, 'on_the_way', driver)).toBe(true);
   expect(updateOrderStatus).toHaveBeenCalledWith(
     scope,
     withDriver.id,
