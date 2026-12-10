@@ -515,8 +515,25 @@ export async function updateMainCategory(id: string, body: { nameAr: string; nam
   await mutate(`/api/MainCategory/Update/${encodeURIComponent(id)}`, { method: 'PUT', body });
 }
 
-export async function getCuisines(): Promise<CatalogEntry[]> {
-  const data = await requestData<unknown>('/api/Cuisine/GetAll');
+export interface GetCuisinesParams {
+  onlyActive?: boolean;
+  mainCategoryId?: string;
+}
+
+export async function getCuisines(params: GetCuisinesParams = {}): Promise<CatalogEntry[]> {
+  const query = new URLSearchParams();
+  if (params.onlyActive !== undefined) query.set('onlyActive', String(params.onlyActive));
+  if (params.mainCategoryId) {
+    if (!isUuid(params.mainCategoryId)) {
+      throw new ApiError('invalid-request', 'Cuisine mainCategoryId must be a valid UUID.');
+    }
+    // Match Swagger query ordering and always send the endpoint's default
+    // onlyActive=false explicitly when filtering by category.
+    if (params.onlyActive === undefined) query.set('onlyActive', 'false');
+    query.set('mainCategoryId', params.mainCategoryId);
+  }
+  const suffix = query.size ? `?${query.toString()}` : '';
+  const data = await requestData<unknown>(`/api/Cuisine/GetAll${suffix}`);
   return parsePaged(data, parseCatalogEntry).items;
 }
 
