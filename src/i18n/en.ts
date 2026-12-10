@@ -1607,7 +1607,7 @@ export const en = {
   'admin.store.salesRecent': 'Recent orders',
   'admin.store.salesEmpty': 'No orders for this restaurant yet.',
   'admin.catalog.mainEditNote': 'Heads up: the server does not support editing main categories yet (only create / activate / pause). Saving will fail until the backend adds the update endpoint — your changes are kept here.',
-  'admin.catalog.mainEditUnsupported': 'The server refused the edit: main-category update is not supported yet.',
+  'admin.catalog.mainEditUnsupported': 'Could not update the main category. Please try again.',
   'admin.overdueOrderTitle': 'Urgent: {count} order(s) have waited over 10 minutes without confirmation!',
   'admin.overdueOrderStores': 'Restaurants with pending orders: {stores}',
   'admin.overdueOrderView': 'Open orders',
