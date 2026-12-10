@@ -211,6 +211,30 @@ it('preserves the assigned driver when the order advances to OnTheWay', async ()
   cubit.clearScope();
 });
 
+it('preserves the assigned driver when marking a delivery as delivered', async () => {
+  const onTheWay: Order = {
+    ...readyOrder,
+    status: 'on_the_way',
+    deliveryDriverId: driverId,
+  };
+  const updateOrderStatus = vi.fn().mockResolvedValue({ ...onTheWay, status: 'delivered' });
+  const cubit = new OrdersCubit({
+    getOrders: vi.fn().mockResolvedValue(pageOf([onTheWay])),
+    updateOrderStatus,
+  });
+  cubit.setScope(scope);
+  await vi.waitFor(() => expect(cubit.getState().status).toBe('success'));
+  expect(await cubit.updateStatus(onTheWay.id, 'delivered')).toBe(true);
+  expect(updateOrderStatus).toHaveBeenCalledWith(
+    scope,
+    onTheWay.id,
+    'delivered',
+    undefined,
+    driverId,
+  );
+  cubit.clearScope();
+});
+
 it('maps store ratings defensively and never leaks another store rating', () => {
   const page = mapStoreRatingsPage(
     {

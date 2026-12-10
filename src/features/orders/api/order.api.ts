@@ -58,8 +58,8 @@ function requirePageSize(value: unknown): number {
  * `UpdateOrderStatusRequest` schema: `{ status: <OrderStatus int>,
  * deliveryDriverId?: <uuid> }`. The status integer always comes from the
  * OrderStatus enum mapping — it is never hard-coded. Dispatching a delivery
- * to OnTheWay includes its selected driver ID; other updates send `null` as
- * required by the API. `undefined` omits the property.
+ * to OnTheWay includes its selected driver ID and delivery completion keeps
+ * that ID; other updates send `null` as required by the API.
  */
 export function serializeUpdateOrderStatusRequest(
   status: OrderStatus,
@@ -485,8 +485,8 @@ export async function getMyOrders(
 
 /**
  * PUT /api/Order/UpdateStatus/{id}. Dispatching a Ready delivery to OnTheWay
- * includes the selected driver ID in the same request; other status updates
- * send `deliveryDriverId: null`.
+ * includes the selected driver ID; the subsequent Delivered transition keeps
+ * it. Other status updates send `deliveryDriverId: null`.
  */
 export async function updateOrderStatus(
   scope: OwnerStoreScope | null | undefined,
