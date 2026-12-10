@@ -307,7 +307,8 @@ export class OrdersCubit {
    *
    * Driver selection is deliberately separate from acceptance. It becomes
    * available only after the order reaches Ready (status 3), via assignDriver;
-   * later status transitions preserve any driver already assigned.
+   * the driver ID is sent only when moving Ready → OnTheWay; other status
+   * updates explicitly send a null driver ID as required by the API contract.
    */
   async updateStatus(
     id: string,
@@ -330,8 +331,12 @@ export class OrdersCubit {
     this.emit({ updatingId: id, updateError: null });
 
     try {
+      const driverIdForDispatch =
+        current.status === 'ready' && status === 'on_the_way'
+          ? current.deliveryDriverId ?? null
+          : null;
       const updated = await this.repository.updateOrderStatus(
-        scope, id, status, undefined, current.deliveryDriverId ?? undefined,
+        scope, id, status, undefined, driverIdForDispatch,
       );
       if (this.scopeRevision !== scopeRevision) {
         return false;
