@@ -306,7 +306,8 @@ export class OrdersCubit {
    * Returns true on success so the UI can toast accordingly.
    *
    * Driver selection happens with the Ready → OnTheWay transition (status 3 → 4).
-   * Other status updates explicitly send a null driver ID as required by the API.
+   * Preserve that driver for OnTheWay → Delivered (4 → 5); unrelated status
+   * updates explicitly send a null driver ID as required by the API.
    */
   async updateStatus(
     id: string,
@@ -333,7 +334,11 @@ export class OrdersCubit {
     this.emit({ updatingId: id, updateError: null });
 
     try {
-      const driverIdForDispatch = dispatchingDelivery ? driver!.id : null;
+      const driverIdForDispatch = dispatchingDelivery
+        ? driver!.id
+        : current.status === 'on_the_way' && status === 'delivered'
+          ? current.deliveryDriverId ?? null
+          : null;
       const updated = await this.repository.updateOrderStatus(
         scope, id, status, undefined, driverIdForDispatch,
       );
