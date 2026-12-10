@@ -61,6 +61,10 @@ const pageOf = (orders: Order[]) => ({
 it('serializes UpdateStatus with the enum status and optional driver id', () => {
   // Ready is OrderStatus 3 — assignment must never send a hard-coded 0.
   expect(serializeUpdateOrderStatusRequest('ready')).toEqual({ status: 3 });
+  expect(serializeUpdateOrderStatusRequest('preparing', null)).toEqual({
+    status: 2,
+    deliveryDriverId: null,
+  });
   expect(serializeUpdateOrderStatusRequest('ready', driverId)).toEqual({
     status: 3,
     deliveryDriverId: driverId,
@@ -259,7 +263,7 @@ it('confirms a delivery order without selecting a driver before Ready (status 3)
   cubit.setScope(scope);
   await vi.waitFor(() => expect(cubit.getState().status).toBe('success'));
   expect(await cubit.updateStatus(pending.id, 'confirmed')).toBe(true);
-  expect(updateOrderStatus).toHaveBeenCalledWith(scope, pending.id, 'confirmed', undefined, undefined);
+  expect(updateOrderStatus).toHaveBeenCalledWith(scope, pending.id, 'confirmed', undefined, null);
   expect(cubit.getState().orders[0].status).toBe('confirmed');
   expect(cubit.getState().orders[0].deliveryDriverId).toBeUndefined();
   cubit.clearScope();

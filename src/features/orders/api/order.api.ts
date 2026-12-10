@@ -59,9 +59,8 @@ function requirePageSize(value: unknown): number {
  * deliveryDriverId?: <uuid> }`. The status integer always comes from the
  * OrderStatus enum mapping (Ready = 3) — it is never hard-coded. When a
  * driver is assigned to a Ready order, the caller passes the order's current
- * status so the assignment preserves it. `deliveryDriverId` is omitted (not
- * sent as null) unless a driver is being assigned or preserved, so a plain
- * status update can never accidentally clear an assignment.
+ * status so the assignment preserves it. A caller may send `null` explicitly
+ * while advancing statuses before dispatch; `undefined` omits the property.
  */
 export function serializeUpdateOrderStatusRequest(
   status: OrderStatus,
@@ -70,8 +69,11 @@ export function serializeUpdateOrderStatusRequest(
   if (typeof status !== 'string' || parseOrderStatus(status) === null) {
     throw invalidOrderRequest('Order status is invalid.');
   }
-  if (deliveryDriverId === undefined || deliveryDriverId === null) {
+  if (deliveryDriverId === undefined) {
     return { status: orderStatusToInt(status) };
+  }
+  if (deliveryDriverId === null) {
+    return { status: orderStatusToInt(status), deliveryDriverId: null };
   }
   if (!isUuid(deliveryDriverId)) {
     throw invalidOrderRequest('Delivery driver ID must be a valid UUID.');
