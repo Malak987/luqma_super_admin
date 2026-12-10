@@ -3140,8 +3140,15 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "mainCategoryId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
+        "required": [
+          "mainCategoryId"
+        ],
         "additionalProperties": false
       },
       "SaveDeliveryDriverRequest": {
