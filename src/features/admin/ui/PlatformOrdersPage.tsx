@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Building2, Download, RefreshCw, ShoppingBag } from 'lucide-react';
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import { AlertTriangle, Building2, Download, RefreshCw, ShoppingBag } from 'lucide-react';
 import { useI18n } from '../../../i18n/context';
 import { useToast } from '../../../components/feedback/ToastContext';
 import { formatCurrency, formatNumber, formatShortDate } from '../../../lib/format';
@@ -8,8 +8,11 @@ import { Button } from '../../../components/ui/Button';
 import { EmptyState, PageHeader, SectionCard } from '../../../components/ui/Panel';
 import { Avatar, SegmentedControl, StatusBadge } from '../../../components/ui/Primitives';
 import { SearchBox } from '../../../components/ui/SearchBox';
-import { getRecentPlatformOrders, getStoreResource, updatePlatformOrderStatus } from '../api/admin.api';
-import { useSilentRefresh } from '../../../lib/hooks';
+import { getStoreResource, updatePlatformOrderStatus } from '../api/admin.api';
+import { adminQueries } from '../api/adminQueries';
+import { cacheKeys, TTL } from '../../../lib/cache/policies';
+import { useSwrQuery } from '../../../lib/cache/useSwrQuery';
+import { platformOrderStore, type OrderStoreState } from '../../platform/orderStore';
 import { Dialog } from '../../../components/ui/Dialog';
 import {
   allowedOwnerStatuses,
@@ -28,31 +31,60 @@ import styles from './Admin.module.css';
  * selection. Data: GET /api/Order/GetAll (latest sample, labelled as such);
  * status moves stay sequential via PUT /api/Order/UpdateStatus/{id}.
  */
+function subscribeOrderStore(listener: () => void): () => void {
+  return platformOrderStore.subscribe(listener);
+}
+
+function getOrderStoreState(): OrderStoreState {
+  return platformOrderStore.getSnapshot();
+}
+
+/**
+ * Platform orders — reads the SWR-cached recent-orders sample (5-minute
+ * historical TTL, zero requests while fresh) and live-merges the shared
+ * order store maintained by the centralized watcher, so new orders and
+ * status changes appear without any page polling of its own.
+ */
 export default function PlatformOrdersPage() {
   const { t, locale } = useI18n();
   const { toast } = useToast();
-  const [orders, setOrders] = useState<PlatformOrder[]>([]);
   const [selectedStoreId, setSelectedStoreId] = useState<string>('all');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const load = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
-    try {
-      setOrders(await getRecentPlatformOrders(1000));
-    } catch {
-      if (!silent) toast(t('admin.loadError'), 'error');
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  }, [t, toast]);
+  const ordersQ = useSwrQuery<PlatformOrder[]>(
+    cacheKeys.recentOrders(1000),
+    () => adminQueries.recentOrders(1000),
+    { ttlMs: TTL.historicalOrders },
+  );
+  const loading = ordersQ.isLoading;
+  const storeState = useSyncExternalStore(subscribeOrderStore, getOrderStoreState, getOrderStoreState);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // Local live-merge of watcher data into the cached sample.
+  const orders = useMemo(() => {
+    const base = ordersQ.data ?? [];
+    const seen = new Set(base.map((order) => order.id));
+    const extras = storeState.orders.filter((order) => !seen.has(order.id));
+    const patch = new Map(storeState.orders.map((order) => [order.id, order]));
+    const merged = base.map((order) => patch.get(order.id) ?? order);
+    if (extras.length === 0 && merged.length === base.length) return base;
+    return [...merged, ...extras].sort((a, b) => {
+      const aAt = a.createdAt ? Date.parse(a.createdAt) : Number.NaN;
+      const bAt = b.createdAt ? Date.parse(b.createdAt) : Number.NaN;
+      if (Number.isFinite(aAt) && Number.isFinite(bAt) && aAt !== bAt) return bAt - aAt;
+      return 0;
+    }).slice(0, 1000);
+  }, [ordersQ.data, storeState]);
+
+  const refresh = useCallback(async () => {
+    try {
+      await ordersQ.refresh();
+    } catch {
+      toast(t('admin.loadError'), 'error');
+    }
+  }, [ordersQ, toast, t]);
 
   const storeSales = useMemo(() => summarizeStoreSales(orders), [orders]);
   const storeNameOf = useCallback(
@@ -98,28 +130,22 @@ export default function PlatformOrdersPage() {
   const [driversLoading, setDriversLoading] = useState(false);
   const [pickedDriverId, setPickedDriverId] = useState<string>('');
 
-  // Silent 60s background refresh — page, filters and selection stay put.
-  useSilentRefresh(() => load(true), { paused: loading || busyId !== null || driverPick !== null });
-
   const doMove = async (order: PlatformOrder, next: PlatformOrder['status'], driverId?: string) => {
     setBusyId(order.id);
     try {
       await updatePlatformOrderStatus(order, next, driverId);
       toast(t('admin.orders.updated'), 'success');
       const picked = driverId ? drivers.find((driver) => driver.id === driverId) : undefined;
-      setOrders((current) =>
-        current.map((row) =>
-          row.id === order.id
-            ? {
-                ...row,
-                status: next,
-                ...(driverId
-                  ? { deliveryDriverId: driverId, driverName: picked?.name ?? row.driverName }
-                  : {}),
-              }
-            : row,
-        ),
-      );
+      const updated: PlatformOrder = {
+        ...order,
+        status: next,
+        ...(driverId
+          ? { deliveryDriverId: driverId, driverName: picked?.name ?? order.driverName }
+          : {}),
+      };
+      // Publish into the shared store — every view/tab (and the derived
+      // list below) reflects the move immediately, with no page refetch.
+      platformOrderStore.applyEvents([{ kind: 'status', order: updated, previousStatus: order.status }]);
     } catch {
       toast(t('admin.orders.actionError'), 'error');
     } finally {
@@ -165,7 +191,7 @@ export default function PlatformOrdersPage() {
               variant="secondary"
               loading={loading}
               icon={<RefreshCw size={15} strokeWidth={1.8} aria-hidden="true" />}
-              onClick={() => void load()}
+              onClick={() => void refresh()}
             >
               {t('orders.refresh')}
             </Button>
@@ -184,6 +210,18 @@ export default function PlatformOrdersPage() {
         <ShoppingBag size={15} strokeWidth={1.9} aria-hidden="true" />
         {t('admin.kpiOrdersSample', { count: formatNumber(orders.length, locale) })}
       </p>
+
+      {(storeState.degraded || storeState.unresolved.size > 0) && (
+        <p className={styles.banner} role="alert" style={{ color: 'var(--warning)' }}>
+          <AlertTriangle size={15} strokeWidth={1.9} aria-hidden="true" />
+          {storeState.degraded
+            ? t('platform.degraded.body', { reason: storeState.degraded.reason })
+            : t('platform.unresolved.body')}
+          {storeState.unresolved.size > 0 && (
+            <> · {t('platform.unresolved.title', { count: formatNumber(storeState.unresolved.size, locale) })}</>
+          )}
+        </p>
+      )}
 
       <div className={styles.ordersLayout}>
         {/* ---- Restaurant rail ---- */}

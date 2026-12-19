@@ -19,10 +19,12 @@ if (!container) {
 
 createRoot(container).render(
   <StrictMode>
-    <AppProviders>
-      <BrowserRouter>
+    {/* Router outside the providers so the platform runtime (notifications,
+        watchers) can navigate on notification clicks. */}
+    <BrowserRouter>
+      <AppProviders>
         <App />
-      </BrowserRouter>
-    </AppProviders>
+      </AppProviders>
+    </BrowserRouter>
   </StrictMode>,
 );

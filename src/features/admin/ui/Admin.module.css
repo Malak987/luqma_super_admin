@@ -902,3 +902,32 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---- Global connectivity / sync-health chips (platform runtime) ---- */
+.offlineChip,
+.degradedChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.offlineChip {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+}
+
+.degradedChip {
+  background: color-mix(in srgb, var(--warning) 16%, transparent);
+  color: var(--warning);
+  border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
+  cursor: pointer;
+  font-family: inherit;
+}

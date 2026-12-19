@@ -1,7 +1,6 @@
-import { Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { useSilentRefresh } from '../../../lib/hooks';
+import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Crown, LogOut, Menu, X } from 'lucide-react';
+import { Crown, LogOut, Menu, WifiOff, X } from 'lucide-react';
 import { useI18n } from '../../../i18n/context';
 import { Avatar } from '../../../components/ui/Primitives';
 import { IconButton } from '../../../components/ui/IconButton';
@@ -13,9 +12,11 @@ import { PageSkeleton } from '../../../app/PageSkeleton';
 import { ErrorBoundary, RouteErrorFallback } from '../../../app/ErrorBoundary';
 import { cx } from '../../../lib/cx';
 import { currentNavItem, navigation } from '../../dashboard/navigation';
-import { getAllStores, getStoreAdvertisementsAdmin } from '../api/admin.api';
+import { getPendingAdsQueue } from '../api/adminQueries';
 import { OverdueOrderMonitor } from './OverdueOrderMonitor';
-import { adDisplayStatus, mergeAdvertisements } from '../domain/admin';
+import { PlatformAlertsBell } from '../../platform/ui/PlatformAlertsBell';
+import { usePlatformRuntime } from '../../platform/context';
+import { platformOrderStore, type OrderStoreState } from '../../platform/orderStore';
 import { formatNumber } from '../../../lib/format';
 import { useSession, useAuthenticatedSession } from '../../auth/session/context';
 import layoutStyles from '../../dashboard/DashboardLayout.module.css';
@@ -60,12 +61,14 @@ export function AdminLayout() {
             {current ? t(current.labelKey) : t('admin.console')}
           </h1>
           <span className={styles.topbarSpacer} />
+          <PlatformAlertsBanners />
           <span className={styles.consoleChip} aria-label={t('admin.console')} title={t('admin.console')}>
             <Crown size={13} strokeWidth={2} aria-hidden="true" />
             <span className={styles.consoleLabel}>{t('admin.console')}</span>
           </span>
           <LanguageSwitch />
           <ThemeToggle />
+          <PlatformAlertsBell />
         </header>
         <OverdueOrderMonitor />
         <main className={layoutStyles.content}>
@@ -96,30 +99,25 @@ function AdminSidebar({ open, onClose }: { open: boolean; onClose: () => void })
   const session = useAuthenticatedSession();
   const { signOut } = useSession();
   const roleKey = session.user.role === 'Admin' ? 'role.Admin' : 'role.SuperAdmin';
+
+  // Pending-approvals badge on the Ads nav item. Shares the ONE cached
+  // pending-ads queue with the overview and the ads page (SWR — a cold
+  // cache costs the bounded per-store fan-out once per TTL, warm mounts
+  // cost zero requests; there is no 60s polling loop here anymore).
   const [pendingAds, setPendingAds] = useState(0);
-
-  // Pending-approvals badge on the Ads nav item. The public ads feed hides
-  // pending ads, so the count merges every store's pending queue (same
-  // approach as the overview + AdsReviewPage). Best-effort: any failure
-  // just hides the badge. Refreshed silently every 60s like the pages.
-  const refreshPendingAds = useCallback(async () => {
-    try {
-      const storesPage = await getAllStores({ pageSize: 100 });
-      const lists = await Promise.all(
-        storesPage.items.map((store) => getStoreAdvertisementsAdmin(store.id, false).catch(() => [])),
-      );
-      const merged = mergeAdvertisements([], lists.flat());
-      setPendingAds(merged.filter((ad) => adDisplayStatus(ad) === 'pending').length);
-    } catch {
-      /* badge stays hidden */
-    }
-  }, []);
-
   useEffect(() => {
-    void refreshPendingAds();
-  }, [refreshPendingAds]);
-
-  useSilentRefresh(refreshPendingAds);
+    let alive = true;
+    getPendingAdsQueue()
+      .then((queue) => {
+        if (alive) setPendingAds(queue.pendingCount);
+      })
+      .catch(() => {
+        /* badge stays hidden */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   return (
     <aside
@@ -218,4 +216,52 @@ function AdminSidebar({ open, onClose }: { open: boolean; onClose: () => void })
 
 export function AdminPageShell({ children }: { children: ReactNode }) {
   return <>{children}</>;
+}
+
+/**
+ * Global connectivity + synchronization-health banners. Reads the shared
+ * order store (no requests) and the runtime's connectivity state.
+ */
+function subscribeOrderStore(listener: () => void): () => void {
+  return platformOrderStore.subscribe(listener);
+}
+
+function getOrderStoreState(): OrderStoreState {
+  return platformOrderStore.getSnapshot();
+}
+
+function PlatformAlertsBanners() {
+  const { t, locale } = useI18n();
+  const { online, reconcileOrdersNow } = usePlatformRuntime();
+  const storeState = useSyncExternalStore(subscribeOrderStore, getOrderStoreState, getOrderStoreState);
+
+  if (!online) {
+    return (
+      <span className={styles.offlineChip} role="status">
+        <WifiOff size={13} strokeWidth={2} aria-hidden="true" />
+        {t('platform.offline.title')}
+      </span>
+    );
+  }
+  if (storeState.degraded) {
+    return (
+      <button
+        type="button"
+        className={styles.degradedChip}
+        role="status"
+        title={t('platform.degraded.body', { reason: storeState.degraded.reason })}
+        onClick={() => reconcileOrdersNow()}
+      >
+        {t('platform.degraded.title')}
+      </button>
+    );
+  }
+  if (storeState.unresolved.size > 0) {
+    return (
+      <Link className={styles.degradedChip} to="/orders">
+        {t('platform.unresolved.title', { count: formatNumber(storeState.unresolved.size, locale) })}
+      </Link>
+    );
+  }
+  return null;
 }

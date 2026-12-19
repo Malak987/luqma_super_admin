@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSilentRefresh } from '../../../lib/hooks';
+import { useCallback, useMemo, useState } from 'react';
 import { Archive, ArchiveRestore, Eye, RefreshCw, UserPlus, Users } from 'lucide-react';
+import { useSwrQuery } from '../../../lib/cache/useSwrQuery';
+import { cacheKeys, TTL } from '../../../lib/cache/policies';
+import { adminQueries } from '../api/adminQueries';
 import { useI18n } from '../../../i18n/context';
 import { useToast } from '../../../components/feedback/ToastContext';
 import { formatNumber, formatShortDate } from '../../../lib/format';
@@ -11,7 +13,7 @@ import { Select } from '../../../components/ui/Field';
 import { EmptyState, PageHeader } from '../../../components/ui/Panel';
 import { StatCard } from '../../../components/ui/StatCard';
 import { SearchBox } from '../../../components/ui/SearchBox';
-import { archiveUser, confirmUserPhoneNumber, getAllUsers, getUserByIdAdmin, unarchiveUser } from '../api/admin.api';
+import { archiveUser, confirmUserPhoneNumber, getUserByIdAdmin, unarchiveUser } from '../api/admin.api';
 import type { AdminUser } from '../domain/admin';
 import { countUsersSince, newestUsers } from '../domain/analytics';
 import styles from './Admin.module.css';
@@ -62,8 +64,11 @@ function isNewThisWeek(user: AdminUser): boolean {
 export default function UsersPage() {
   const { t, locale } = useI18n();
   const { toast } = useToast();
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [loading, setLoading] = useState(true);
+  const usersQ = useSwrQuery<AdminUser[]>(cacheKeys.users(), () => adminQueries.users(), {
+    ttlMs: TTL.users,
+  });
+  const users = useMemo(() => usersQ.data ?? [], [usersQ.data]);
+  const loading = usersQ.isLoading;
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -81,23 +86,13 @@ export default function UsersPage() {
     }
   };
 
-  const load = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
+  const load = useCallback(async () => {
     try {
-      setUsers(await getAllUsers());
+      await usersQ.refresh();
     } catch {
-      if (!silent) toast(t('admin.loadError'), 'error');
-    } finally {
-      if (!silent) setLoading(false);
+      toast(t('admin.loadError'), 'error');
     }
-  }, [t, toast]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  // Silent 60s background refresh — list and scroll stay put.
-  useSilentRefresh(() => load(true), { paused: loading });
+  }, [usersQ, toast, t]);
 
   const counts = useMemo(
     () => ({
@@ -145,7 +140,11 @@ export default function UsersPage() {
     try {
       await confirmUserPhoneNumber(user.id);
       const confirmed = { ...user, phoneNumberConfirmed: true };
-      setUsers((current) => current.map((row) => (row.id === user.id ? confirmed : row)));
+      // Mutation invalidation refreshed the cache; patch the local view so
+      // the change is visible instantly without a refetch flash.
+      usersQ.mutate((current) =>
+        (current ?? []).map((row) => (row.id === user.id ? confirmed : row)),
+      );
       setDetailsUser((current) => (current?.id === user.id ? confirmed : current));
       toast(t('admin.users.phoneConfirmedSuccess'), 'success');
     } catch {
@@ -165,8 +164,10 @@ export default function UsersPage() {
         await archiveUser(user.id);
         toast(t('admin.users.archived'), 'success');
       }
-      setUsers((current) =>
-        current.map((row) => (row.id === user.id ? { ...row, isArchived: !row.isArchived } : row)),
+      usersQ.mutate((current) =>
+        (current ?? []).map((row) =>
+          row.id === user.id ? { ...row, isArchived: !row.isArchived } : row,
+        ),
       );
     } catch {
       toast(t('admin.users.actionError'), 'error');

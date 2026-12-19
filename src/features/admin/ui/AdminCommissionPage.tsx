@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { SafeImage } from '../../../components/ui/SafeImage';
-import { useSilentRefresh } from '../../../lib/hooks';
 import { Download, HandCoins, RefreshCw, Wallet } from 'lucide-react';
+import { useSwrQuery } from '../../../lib/cache/useSwrQuery';
+import { TTL } from '../../../lib/cache/policies';
+import { appCache } from '../../../lib/cache/swrCache';
 import { useI18n } from '../../../i18n/context';
 import { useToast } from '../../../components/feedback/ToastContext';
 import { formatCurrency, formatNumber, formatShortDate } from '../../../lib/format';
@@ -19,6 +21,7 @@ import {
   getStoresCommissionSummary,
   updateCommissionRate,
 } from '../api/admin.api';
+import { cacheKeys as keys } from '../../../lib/cache/policies';
 import type { AdminStore, CommissionCollection, CommissionStoreSummary } from '../domain/admin';
 import styles from './Admin.module.css';
 
@@ -29,47 +32,56 @@ import styles from './Admin.module.css';
 export default function AdminCommissionPage() {
   const { t, locale } = useI18n();
   const { toast } = useToast();
-  const [summaries, setSummaries] = useState<CommissionStoreSummary[]>([]);
-  const [storesById, setStoresById] = useState<Map<string, AdminStore>>(new Map());
-  const [collections, setCollections] = useState<CommissionCollection[]>([]);
-  const [rate, setRate] = useState<number | null>(null);
-  const [rateInput, setRateInput] = useState('');
-  const [loading, setLoading] = useState(true);
   const [collecting, setCollecting] = useState<CommissionStoreSummary | null>(null);
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
+  // Financial report views are ON DEMAND: SWR serves the cached window
+  // (60s), the Refresh button forces a round-trip, and there is no
+  // background polling loop.
+  const summariesQ = useSwrQuery<CommissionStoreSummary[]>(
+    keys.commissionSummary(),
+    () => getStoresCommissionSummary(),
+    { ttlMs: TTL.financialReports },
+  );
+  const collectionsQ = useSwrQuery<CommissionCollection[]>(
+    keys.commissionCollections(),
+    () => getCommissionCollections(),
+    { ttlMs: TTL.financialReports },
+  );
+  const rateQ = useSwrQuery<number | null>(keys.commissionRate(), () => getCommissionRate(), {
+    ttlMs: TTL.platformSettings,
+  });
+  const storesQ = useSwrQuery<{ items: AdminStore[]; total: number | null }>(
+    keys.stores('commission'),
+    () => getAllStores({ pageNumber: 1, pageSize: 100 }),
+    { ttlMs: TTL.stores },
+  );
+
+  const summaries = useMemo(() => summariesQ.data ?? [], [summariesQ.data]);
+  const collections = useMemo(() => collectionsQ.data ?? [], [collectionsQ.data]);
+  const rate = rateQ.data ?? null;
+  const storesById = useMemo(
+    () => new Map((storesQ.data?.items ?? []).map((store) => [store.id, store])),
+    [storesQ.data],
+  );
+  const loading = summariesQ.isLoading || collectionsQ.isLoading;
+  const [rateInput, setRateInput] = useState('');
+
+  const load = useCallback(async () => {
     try {
-      const [rows, history, currentRate, storesPage] = await Promise.all([
-        getStoresCommissionSummary(),
-        getCommissionCollections().catch(() => []),
-        getCommissionRate().catch(() => null),
-        // Store logos/names for the per-store cards — best-effort only.
-        getAllStores({ pageNumber: 1, pageSize: 200 }).catch(() => null),
+      await Promise.all([
+        summariesQ.refresh(),
+        collectionsQ.refresh(),
+        rateQ.refresh(),
+        storesQ.refresh(),
       ]);
-      setSummaries(rows);
-      if (storesPage) {
-        setStoresById(new Map(storesPage.items.map((store) => [store.id, store])));
-      }
-      setCollections(history);
-      setRate(currentRate);
-      // Never clobber a rate the admin is mid-edit on a background tick.
-      if (currentRate !== null && !silent) setRateInput(String(currentRate));
+      const freshRate = appCache.freshValue<number | null>(keys.commissionRate());
+      if (freshRate !== null && freshRate !== undefined) setRateInput(String(freshRate));
     } catch {
-      if (!silent) toast(t('admin.loadError'), 'error');
-    } finally {
-      if (!silent) setLoading(false);
+      toast(t('admin.loadError'), 'error');
     }
-  }, [t, toast]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  // Silent 60s background refresh — cards and scroll stay put.
-  useSilentRefresh(() => load(true), { paused: loading || busy });
+  }, [summariesQ, collectionsQ, rateQ, storesQ, toast, t]);
 
   const pendingTotal = useMemo(
     () => summaries.reduce((sum, row) => sum + row.pendingCommission, 0),
@@ -122,7 +134,7 @@ export default function AdminCommissionPage() {
     setBusy(true);
     try {
       await updateCommissionRate(value);
-      setRate(value);
+      rateQ.mutate(value);
       toast(t('admin.commission.rateSaved'), 'success');
     } catch {
       toast(t('admin.commission.actionError'), 'error');

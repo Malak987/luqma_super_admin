@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SafeImage } from '../../../components/ui/SafeImage';
 import { useSilentRefresh } from '../../../lib/hooks';
+import { appCache } from '../../../lib/cache/swrCache';
+import { cacheKeys, TTL } from '../../../lib/cache/policies';
 import { Building2, ImagePlus, MapPin, Plus, RefreshCw, Search, Star } from 'lucide-react';
 import { useI18n } from '../../../i18n/context';
 import { useToast } from '../../../components/feedback/ToastContext';
@@ -187,10 +189,17 @@ export default function StoresPage() {
       setError(false);
     }
     try {
-      const page = await getAllStores({
-        isActive: filter === 'all' || filter === 'open' ? undefined : filter === 'active',
-        pageSize: 100,
-      });
+      // SWR: a fresh cache entry (10 min) answers the 60s silent tick with
+      // ZERO requests; stale entries revalidate in the background.
+      const page = await appCache.revalidate(
+        cacheKeys.stores(filter === 'all' || filter === 'open' ? 'all' : filter),
+        () =>
+          getAllStores({
+            isActive: filter === 'all' || filter === 'open' ? undefined : filter === 'active',
+            pageSize: 100,
+          }),
+        { ttlMs: TTL.stores },
+      );
       setStores(page.items);
       if (silent) setError(false);
     } catch {
