@@ -22,6 +22,8 @@ import {
   uploadCuisineIcon,
   uploadMainCategoryIcon,
 } from '../api/admin.api';
+import { appCache } from '../../../lib/cache/swrCache';
+import { cacheKeys, TTL } from '../../../lib/cache/policies';
 import { catalogName, type CatalogEntry } from '../domain/admin';
 import styles from './Admin.module.css';
 
@@ -44,7 +46,13 @@ export default function CatalogPage() {
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const [main, cuisineRows] = await Promise.all([getMainCategories(), getCuisines()]);
+      // SWR-cached catalog lists — the 60s silent tick is free while fresh.
+      const [main, cuisineRows] = await Promise.all([
+        appCache.revalidate(cacheKeys.mainCategories(), () => getMainCategories(), {
+          ttlMs: TTL.categories,
+        }),
+        appCache.revalidate(cacheKeys.cuisines(), () => getCuisines(), { ttlMs: TTL.categories }),
+      ]);
       setMainCategories(main);
       setCuisines(cuisineRows);
     } catch {

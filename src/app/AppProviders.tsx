@@ -3,6 +3,7 @@ import { ThemeProvider } from '../theme/ThemeProvider';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { ToastProvider } from '../components/feedback/ToastProvider';
 import { SessionProvider } from '../features/auth/session/SessionProvider';
+import { PlatformRuntimeProvider } from '../features/platform/PlatformRuntime';
 
 interface AppProvidersProps {
   children: ReactNode;
@@ -13,7 +14,12 @@ export function AppProviders({ children }: AppProvidersProps) {
     <ThemeProvider>
       <I18nProvider>
         <SessionProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            {/* Centralized platform automation (watchers, notifications,
+                audio, multi-tab coordination). Starts only after a
+                successful Super Admin authentication and stops on logout. */}
+            <PlatformRuntimeProvider>{children}</PlatformRuntimeProvider>
+          </ToastProvider>
         </SessionProvider>
       </I18nProvider>
     </ThemeProvider>

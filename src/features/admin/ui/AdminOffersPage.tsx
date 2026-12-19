@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSilentRefresh } from '../../../lib/hooks';
+import { appCache } from '../../../lib/cache/swrCache';
+import { cacheKeys, TTL } from '../../../lib/cache/policies';
 import { BadgePercent, Plus, RefreshCw, TicketPercent, Trash2, Truck } from 'lucide-react';
 import { useI18n } from '../../../i18n/context';
 import { useToast } from '../../../components/feedback/ToastContext';
@@ -77,9 +79,16 @@ export default function AdminOffersPage() {
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
+      // SWR-cached offers + stores — the 60s silent tick is free while fresh.
       const [offersPage, storesPage] = await Promise.all([
-        getOffers({ pageSize: 100 }),
-        getAllStores({ pageSize: 100 }).catch(() => ({ items: [] as AdminStore[] })),
+        appCache.revalidate(cacheKeys.offers('all'), () => getOffers({ pageSize: 100 }), {
+          ttlMs: TTL.offers,
+        }),
+        appCache
+          .revalidate(cacheKeys.stores('offers'), () => getAllStores({ pageSize: 100 }), {
+            ttlMs: TTL.stores,
+          })
+          .catch(() => ({ items: [] as AdminStore[] })),
       ]);
       setOffers(offersPage.items);
       setStores(storesPage.items);

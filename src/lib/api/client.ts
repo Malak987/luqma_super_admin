@@ -53,6 +53,22 @@ function isFormDataBody(value: unknown): value is FormData {
   return typeof FormData !== 'undefined' && value instanceof FormData;
 }
 
+/** Parses a `Retry-After` header (delta-seconds or HTTP-date) into ms. */
+function parseRetryAfterMs(response: Response): number | undefined {
+  const raw = response.headers.get('Retry-After');
+  if (!raw) return undefined;
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.min(seconds * 1000, 10 * 60_000);
+  }
+  const dateMs = Date.parse(raw);
+  if (Number.isFinite(dateMs)) {
+    const delta = dateMs - Date.now();
+    return delta > 0 ? Math.min(delta, 10 * 60_000) : 0;
+  }
+  return undefined;
+}
+
 /**
  * The one HTTP entry point for the dashboard. It normalizes transport, HTTP,
  * timeout, and malformed-response failures; callers map them to localized UI.
@@ -145,6 +161,11 @@ export async function apiRequest<T>(
     }
 
     if (!response.ok) {
+      if (response.status === 429) {
+        // Surface the server's rate-limit hint so watchers can honor
+        // Retry-After instead of hammering a throttled API.
+        throw new ApiError('http', 'The API rate limit was exceeded.', 429, parseRetryAfterMs(response));
+      }
       throw new ApiError('http', 'The API returned an error.', response.status);
     }
 

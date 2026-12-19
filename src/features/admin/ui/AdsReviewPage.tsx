@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SafeImage } from '../../../components/ui/SafeImage';
-import { useSilentRefresh } from '../../../lib/hooks';
 import { CheckCircle2, Eye, ImagePlus, Megaphone, Plus, RefreshCw, Trash2, XCircle } from 'lucide-react';
+import { useSwrQuery } from '../../../lib/cache/useSwrQuery';
+import { cacheKeys, TTL } from '../../../lib/cache/policies';
+import { getPendingAdsQueue, type PendingAdsResult } from '../api/adminQueries';
 import { useI18n } from '../../../i18n/context';
 import { useToast } from '../../../components/feedback/ToastContext';
 import { formatCurrency, formatNumber } from '../../../lib/format';
@@ -16,9 +18,7 @@ import {
   createAdvertisement,
   deleteAdvertisement,
   getAdvertisementById,
-  getAllAdvertisements,
   getAllStores,
-  getStoreAdvertisementsAdmin,
   getStoreResource,
   setStoreResourceActive,
   setAdvertisementActive,
@@ -26,7 +26,6 @@ import {
 } from '../api/admin.api';
 import {
   adDisplayStatus,
-  mergeAdvertisements,
   storeDisplayName,
   type AdminAd,
   type AdminStore,
@@ -44,10 +43,8 @@ type Filter = 'all' | 'pending' | 'live' | 'off';
 export default function AdsReviewPage() {
   const { t, locale } = useI18n();
   const { toast } = useToast();
-  const [ads, setAds] = useState<AdminAd[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
   const [storeNames, setStoreNames] = useState<Map<string, string>>(new Map());
-  const [loading, setLoading] = useState(true);
   // Landing on the page shows EVERYTHING (live, off and pending) — the
   // admin asked to see all ads first, then filter if needed.
   const [filter, setFilter] = useState<Filter>('all');
@@ -137,46 +134,46 @@ export default function AdsReviewPage() {
     }
   };
 
-  const load = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
-    try {
-      const [adsPage, storesPage] = await Promise.all([
-        getAllAdvertisements({ pageSize: 100 }),
-        getAllStores({ pageSize: 100 }).catch(() => ({ items: [], total: null })),
-      ]);
-      // `GetAll` is the public feed: approved ads only — pending ads
-      // submitted by owners never appear there (verified live). Pull
-      // every store's pending queue from GetStoreAdvertisements and
-      // merge it in, otherwise owners' ads can never be approved.
-      const pendingLists = await Promise.all(
-        storesPage.items.map((store) =>
-          getStoreAdvertisementsAdmin(store.id, false).catch(() => [] as AdminAd[]),
-        ),
-      );
-      setAds(mergeAdvertisements(adsPage.items, pendingLists.flat()));
-      setLoadFailed(false);
-      setStoreNames(
-        new Map(storesPage.items.map((store) => [store.id.toLowerCase(), storeDisplayName(store, locale)])),
-      );
-    } catch {
-      if (!silent) {
+  // ONE cached approval queue shared with the overview and sidebar badge:
+  // public feed + every store's pending list (GetAll hides pending ads —
+  // verified live). No per-page 60s polling; mutations invalidate the key.
+  const queueQ = useSwrQuery<PendingAdsResult>(cacheKeys.adsQueue(), () => getPendingAdsQueue(), {
+    ttlMs: TTL.advertisements,
+  });
+  const ads = useMemo(() => queueQ.data?.ads ?? [], [queueQ.data]);
+  const loading = queueQ.isLoading;
+
+  useEffect(() => {
+    if (queueQ.error) setLoadFailed(true);
+    else if (queueQ.data) setLoadFailed(false);
+  }, [queueQ.error, queueQ.data]);
+
+  useEffect(() => {
+    if (!queueQ.data) return;
+    setStoreNames(
+      new Map(
+        queueQ.data.stores.map((store) => [store.id.toLowerCase(), storeDisplayName(store, locale)]),
+      ),
+    );
+  }, [queueQ.data, locale]);
+
+  const load = useCallback(
+    async (silent = false) => {
+      if (silent) return;
+      try {
+        await queueQ.refresh();
+      } catch {
         setLoadFailed(true);
         toast(t('admin.loadError'), 'error');
       }
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  }, [locale, t, toast]);
+    },
+    [queueQ, toast, t],
+  );
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  // Silent 60s background refresh — new owner submissions show up on
-  // their own; the review dialog (if open) is never disturbed.
-  useSilentRefresh(() => load(true), { paused: loading || createOpen });
-
-  const pendingCount = useMemo(() => ads.filter((ad) => adDisplayStatus(ad) === 'pending').length, [ads]);
+  const pendingCount = useMemo(
+    () => queueQ.data?.pendingCount ?? ads.filter((ad) => adDisplayStatus(ad) === 'pending').length,
+    [queueQ.data, ads],
+  );
 
   const visible = useMemo(() => {
     if (filter === 'all') return ads;

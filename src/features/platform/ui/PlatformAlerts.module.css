@@ -1,0 +1,219 @@
+.wrap {
+  position: relative;
+}
+
+.bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.bell:hover {
+  background: var(--surface-hover, var(--surface));
+  border-color: var(--border-strong, var(--border));
+}
+
+.bell[data-ringing='true'] {
+  border-color: var(--danger, #b91c1c);
+  color: var(--danger, #b91c1c);
+}
+
+.badge {
+  position: absolute;
+  top: -6px;
+  inset-inline-end: -6px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent, #7c2d3f);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 60;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(560px, 75vh);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.panelActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.linkButton {
+  border: none;
+  background: none;
+  padding: 4px 6px;
+  border-radius: 8px;
+  color: var(--accent, #7c2d3f);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  background: var(--surface-hover, rgba(0, 0, 0, 0.04));
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-muted, rgba(0, 0, 0, 0.02));
+}
+
+.controlChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.controlChip[data-active='true'] {
+  border-color: var(--accent, #7c2d3f);
+  color: var(--accent, #7c2d3f);
+}
+
+.warningStrip {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 9px 14px;
+  background: color-mix(in srgb, var(--warning, #d97706) 12%, transparent);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+  border-bottom: 1px solid var(--border);
+}
+
+.list {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.item:hover {
+  background: var(--surface-hover, rgba(0, 0, 0, 0.04));
+}
+
+.item[data-read='true'] {
+  opacity: 0.62;
+}
+
+.itemDot {
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--accent, #7c2d3f);
+}
+
+.itemDot[data-severity='warning'] {
+  background: var(--warning, #d97706);
+}
+
+.itemDot[data-severity='error'] {
+  background: var(--danger, #b91c1c);
+}
+
+.itemBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.itemTitle {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.itemText {
+  font-size: 12px;
+  color: var(--text-muted, rgba(0, 0, 0, 0.6));
+  line-height: 1.4;
+}
+
+.itemCount {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent, #7c2d3f);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.empty {
+  padding: 26px 14px;
+  text-align: center;
+  color: var(--text-muted, rgba(0, 0, 0, 0.55));
+  font-size: 12.5px;
+}

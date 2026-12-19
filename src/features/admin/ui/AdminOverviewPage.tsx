@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { SafeImage } from '../../../components/ui/SafeImage';
-import { useSilentRefresh } from '../../../lib/hooks';
 import { Link } from 'react-router-dom';
+import { useSwrQuery } from '../../../lib/cache/useSwrQuery';
+import { cacheKeys, TTL } from '../../../lib/cache/policies';
 import {
   BellRing,
   Building2,
@@ -33,14 +34,14 @@ import { HorizontalBars } from '../../../components/charts/HorizontalBars';
 import { Avatar } from '../../../components/ui/Primitives';
 import { Logo } from '../../../components/brand/Logo';
 import {
-  getAllAdvertisements,
   getAllStores,
   getAllUsers,
   getRecentPlatformOrders,
-  getStoreAdvertisementsAdmin,
   getStoresCommissionSummary,
 } from '../api/admin.api';
-import { adDisplayStatus, mergeAdvertisements, type AdminAd, type AdminStore, type AdminUser, type CommissionStoreSummary, type PlatformOrder } from '../domain/admin';
+import { getPendingAdsQueue } from '../api/adminQueries';
+import { adDisplayStatus, type AdminStore, type AdminUser, type CommissionStoreSummary, type PlatformOrder } from '../domain/admin';
+import { platformOrderStore, type OrderStoreState } from '../../platform/orderStore';
 import {
   countOrdersToday,
   countUsersSince,
@@ -68,60 +69,88 @@ const STATUS_COLORS: Record<PlatformOrder['status'], string> = {
  * endpoints. Order analytics run over the latest-orders sample and say so;
  * nothing is estimated or invented.
  */
+function subscribeOrderStore(listener: () => void): () => void {
+  return platformOrderStore.subscribe(listener);
+}
+
+function getOrderStoreState(): OrderStoreState {
+  return platformOrderStore.getSnapshot();
+}
+
+/**
+ * Platform overview — SWR-driven: every source is served from the
+ * centralized cache (5–15 min TTLs), revalidated only when stale, and
+ * invalidated by mutations. New orders from the centralized watcher are
+ * merged into the sample LOCALLY (no extra requests), so today's counters
+ * update the moment an order arrives. No background polling loop remains.
+ */
 export default function AdminOverviewPage() {
   const { t, locale } = useI18n();
   const { toast } = useToast();
-  const [stores, setStores] = useState<AdminStore[]>([]);
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [orders, setOrders] = useState<PlatformOrder[]>([]);
-  const [ads, setAds] = useState<AdminAd[]>([]);
-  const [summaries, setSummaries] = useState<CommissionStoreSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
 
-  const load = useCallback(async (silent = false) => {
-    if (!silent) {
-      setLoading(true);
-      setError(false);
-    }
+  const storesQ = useSwrQuery<{ items: AdminStore[]; total: number | null }>(
+    cacheKeys.stores('all'),
+    () => getAllStores({ pageSize: 100 }),
+    { ttlMs: TTL.stores },
+  );
+  const usersQ = useSwrQuery<AdminUser[]>(cacheKeys.users(), () => getAllUsers(), {
+    ttlMs: TTL.users,
+  });
+  const ordersQ = useSwrQuery<PlatformOrder[]>(
+    cacheKeys.recentOrders(300),
+    () => getRecentPlatformOrders(300),
+    { ttlMs: TTL.historicalOrders },
+  );
+  const adsQ = useSwrQuery(cacheKeys.adsQueue(), () => getPendingAdsQueue(), {
+    ttlMs: TTL.advertisements,
+  });
+  const summariesQ = useSwrQuery<CommissionStoreSummary[]>(
+    cacheKeys.commissionSummary(),
+    () => getStoresCommissionSummary(),
+    { ttlMs: TTL.financialReports },
+  );
+
+  const storeState = useSyncExternalStore(subscribeOrderStore, getOrderStoreState, getOrderStoreState);
+
+  const stores = useMemo(() => storesQ.data?.items ?? [], [storesQ.data]);
+  const users = useMemo(() => usersQ.data ?? [], [usersQ.data]);
+  const ads = useMemo(() => adsQ.data?.ads ?? [], [adsQ.data]);
+  const summaries = useMemo(() => summariesQ.data ?? [], [summariesQ.data]);
+
+  // Local updates: merge watcher-known orders into the cached sample so
+  // statistics stay live without any dashboard refetch.
+  const orders = useMemo(() => {
+    const base = ordersQ.data ?? [];
+    if (storeState.orders.length === 0) return base;
+    const seen = new Set(base.map((order) => order.id));
+    const extras = storeState.orders.filter((order) => !seen.has(order.id));
+    if (extras.length === 0) return base;
+    const merged = [...base, ...extras].sort((a, b) => {
+      const aAt = a.createdAt ? Date.parse(a.createdAt) : Number.NaN;
+      const bAt = b.createdAt ? Date.parse(b.createdAt) : Number.NaN;
+      if (Number.isFinite(aAt) && Number.isFinite(bAt) && aAt !== bAt) return bAt - aAt;
+      return 0;
+    });
+    return merged.slice(0, 300);
+  }, [ordersQ.data, storeState]);
+
+  const loading =
+    storesQ.isLoading || usersQ.isLoading || ordersQ.isLoading || adsQ.isLoading || summariesQ.isLoading;
+  const error = storesQ.error !== null && storesQ.data === null;
+
+  const refresh = useCallback(async () => {
     try {
-      const [storesPage, usersList, ordersSample, adsPage, summaryRows] = await Promise.all([
-        getAllStores({ pageSize: 100 }),
-        getAllUsers().catch(() => [] as AdminUser[]),
-        getRecentPlatformOrders(300).catch(() => [] as PlatformOrder[]),
-        getAllAdvertisements({ pageSize: 100 }).catch(() => ({ items: [] as AdminAd[], total: null })),
-        getStoresCommissionSummary().catch(() => [] as CommissionStoreSummary[]),
+      await Promise.all([
+        storesQ.refresh(),
+        usersQ.refresh(),
+        ordersQ.refresh(),
+        adsQ.refresh(),
+        summariesQ.refresh(),
       ]);
-      // The public ads feed hides pending ads (approved only), so the
-      // "waiting for approval" alert must merge each store's pending
-      // queue in — otherwise it can never fire.
-      const pendingLists = await Promise.all(
-        storesPage.items.map((store) =>
-          getStoreAdvertisementsAdmin(store.id, false).catch(() => [] as AdminAd[]),
-        ),
-      );
-      setAds(mergeAdvertisements(adsPage.items, pendingLists.flat()));
-      setStores(storesPage.items);
-      setUsers(usersList);
-      setOrders(ordersSample);
-      setSummaries(summaryRows);
-      if (silent) setError(false);
     } catch {
-      if (!silent) {
-        setError(true);
-        toast(t('admin.loadError'), 'error');
-      }
-    } finally {
-      if (!silent) setLoading(false);
+      toast(t('admin.loadError'), 'error');
     }
-  }, [t, toast]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  // Silent 60s background refresh — keeps the page mounted as-is.
-  useSilentRefresh(() => load(true), { paused: loading });
+  }, [storesQ, usersQ, ordersQ, adsQ, summariesQ, toast, t]);
 
   const activeStores = useMemo(() => stores.filter((store) => store.isActive).length, [stores]);
   const pendingAds = useMemo(() => ads.filter((ad) => adDisplayStatus(ad) === 'pending'), [ads]);
@@ -207,7 +236,7 @@ export default function AdminOverviewPage() {
             variant="secondary"
             loading={loading}
             icon={<RefreshCw size={15} strokeWidth={1.8} aria-hidden="true" />}
-            onClick={() => void load()}
+            onClick={() => void refresh()}
           >
             {t('orders.refresh')}
           </Button>
@@ -251,13 +280,13 @@ export default function AdminOverviewPage() {
         </div>
       </section>
 
-      {error ? (
+      {error && stores.length === 0 ? (
         <EmptyState
           icon={<Crown size={22} aria-hidden="true" />}
           title={t('admin.loadError')}
           body=""
           action={
-            <Button variant="secondary" size="sm" onClick={() => void load()}>
+            <Button variant="secondary" size="sm" onClick={() => void refresh()}>
               {t('common.retry')}
             </Button>
           }

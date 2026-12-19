@@ -102,3 +102,51 @@ export function playReadySound(): boolean {
     return false;
   }
 }
+
+/**
+ * Distinct one-shot for new customer registrations / approval events —
+ * deliberately different from the order siren and never repeating, so a
+ * registration can never start the continuous order alarm.
+ */
+export function playRegistrationSound(): boolean {
+  const context = getContext();
+  if (!context) return false;
+  try {
+    if (context.state === 'suspended') {
+      void context.resume().catch(() => undefined);
+      if (!unlocked) return false;
+    }
+    const start = context.currentTime + 0.05;
+    beep(context, start, 659, 0.18);
+    beep(context, start + 0.22, 880, 0.24);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Distinct one-shot for important administrative events (low triple). */
+export function playAdminSound(): boolean {
+  const context = getContext();
+  if (!context) return false;
+  try {
+    if (context.state === 'suspended') {
+      void context.resume().catch(() => undefined);
+      if (!unlocked) return false;
+    }
+    const start = context.currentTime + 0.05;
+    beep(context, start, 523, 0.16);
+    beep(context, start + 0.2, 523, 0.16);
+    beep(context, start + 0.4, 784, 0.26);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** True when the WebAudio context exists but is still blocked by autoplay. */
+export function isAlertAudioBlocked(): boolean {
+  const context = sharedContext;
+  if (!context) return false;
+  return context.state === 'suspended' && unlocked;
+}

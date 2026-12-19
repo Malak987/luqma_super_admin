@@ -1,9 +1,10 @@
 import { apiRequest } from '../../../lib/api/client';
+import { appCache } from '../../../lib/cache/swrCache';
 import { isApiEnvelope } from '../../../lib/api/envelope';
 import { ApiError } from '../../../lib/api/errors';
 import { isUuid } from '../../../lib/uuid';
 import { uploadMultipartFile } from '../../../lib/api/upload';
-import { orderStatusToInt } from '../../orders/domain/orderStatus';
+import { orderStatusToInt, parseOrderStatus } from '../../orders/domain/orderStatus';
 import {
   parseAdminAd,
   parsePlatformOffer,
@@ -103,6 +104,7 @@ export interface SaveStorePayload {
 
 export async function createStore(payload: SaveStorePayload): Promise<void> {
   await mutate('/api/Store/Create', { method: 'POST', body: payload });
+  appCache.invalidate('admin.stores');
 }
 
 export interface UpdateStorePayload extends Partial<SaveStorePayload> {
@@ -128,10 +130,12 @@ export async function updateStore(id: string, payload: UpdateStorePayload): Prom
     }
   }
   await mutate(`/api/Store/Update/${encodeURIComponent(id)}`, { method: 'PUT', body });
+  appCache.invalidate('admin.stores');
 }
 
 export async function setStoreActive(id: string, isActive: boolean): Promise<void> {
   await mutate(`/api/Store/SetActive/${encodeURIComponent(id)}`, { method: 'PUT', body: { isActive } });
+  appCache.invalidate('admin.stores');
 }
 
 export async function uploadStoreIcon(file: File): Promise<string | undefined> {
@@ -252,6 +256,7 @@ export async function getStoreResource(storeId: string, kind: StoreResourceKind)
 
 export async function setStoreResourceActive(kind: StoreResourceKind, id: string, isActive: boolean): Promise<void> {
   await mutate(`${RESOURCE_PATH[kind].setActive}/${encodeURIComponent(id)}`, { method: 'PUT', body: { isActive } });
+  appCache.invalidate('admin.store-resource');
 }
 
 /* --------------------------- Advertisements --------------------------- */
@@ -284,14 +289,17 @@ export async function getStoreAdvertisementsAdmin(storeId: string, isApproved?: 
  */
 export async function approveAdvertisement(id: string): Promise<void> {
   await mutate(`/api/Advertisement/Approve/${encodeURIComponent(id)}`, { method: 'PUT', body: {} });
+  appCache.invalidate('admin.ads');
 }
 
 export async function deleteAdvertisement(id: string): Promise<void> {
   await mutate(`/api/Advertisement/Delete/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  appCache.invalidate('admin.ads');
 }
 
 export async function updateAdvertisement(id: string, body: { imageUrl: string | null; description: string | null; storeId: string; menuItemId: string; durationHours: number; isActive: boolean }): Promise<void> {
   await mutate(`/api/Advertisement/Update/${encodeURIComponent(id)}`, { method: 'PUT', body });
+  appCache.invalidate('admin.ads');
 }
 
 export async function setAdvertisementActive(ad: AdminAd, isActive: boolean): Promise<void> {
@@ -306,6 +314,7 @@ export async function setAdvertisementActive(ad: AdminAd, isActive: boolean): Pr
     durationHours: ad.durationHours ?? 24,
     isActive,
   });
+  appCache.invalidate('admin.ads');
 }
 
 export async function uploadAdvertisementImage(file: File): Promise<string | undefined> {
@@ -321,6 +330,7 @@ export async function createAdvertisement(body: {
   isActive: boolean;
 }): Promise<void> {
   await mutate('/api/Advertisement/Create', { method: 'POST', body });
+  appCache.invalidate('admin.ads');
 }
 
 export async function getAdvertisementById(id: string): Promise<AdminAd> {
@@ -364,6 +374,7 @@ export async function getOffers(params: {
 
 export async function createOffer(storeId: string, input: OfferSaveInput): Promise<void> {
   await mutate('/api/Offer/Create', { method: 'POST', body: { storeId, ...input } });
+  appCache.invalidate('admin.offers');
 }
 
 export async function getOfferById(id: string): Promise<PlatformOffer> {
@@ -375,10 +386,12 @@ export async function getOfferById(id: string): Promise<PlatformOffer> {
 
 export async function updateOffer(id: string, input: OfferSaveInput): Promise<void> {
   await mutate(`/api/Offer/Update/${encodeURIComponent(id)}`, { method: 'PUT', body: input });
+  appCache.invalidate('admin.offers');
 }
 
 export async function deleteOffer(id: string): Promise<void> {
   await mutate(`/api/Offer/Delete/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  appCache.invalidate('admin.offers');
 }
 
 /** Owner-scoped list shape, also readable by the Super Admin per store. */
@@ -405,14 +418,17 @@ export async function getUserByIdAdmin(id: string): Promise<AdminUser> {
 
 export async function confirmUserPhoneNumber(id: string): Promise<void> {
   await mutate(`/api/Account/ConfirmPhoneNumber/${encodeURIComponent(id)}`, { method: 'POST' });
+  appCache.invalidate('admin.users');
 }
 
 export async function archiveUser(id: string): Promise<void> {
   await mutate(`/api/Account/ArchiveUser/${encodeURIComponent(id)}`, { method: 'POST' });
+  appCache.invalidate('admin.users');
 }
 
 export async function unarchiveUser(id: string): Promise<void> {
   await mutate(`/api/Account/UnarchiveUser/${encodeURIComponent(id)}`, { method: 'POST' });
+  appCache.invalidate('admin.users');
 }
 
 /* ----------------------------- Commission ----------------------------- */
@@ -427,6 +443,7 @@ export async function collectCommission(storeId: string, notes: string): Promise
     method: 'POST',
     body: { notes: notes.trim() === '' ? null : notes.trim() },
   });
+  appCache.invalidate('admin.commission');
 }
 
 export async function getCommissionCollections(storeId?: string): Promise<CommissionCollection[]> {
@@ -446,14 +463,38 @@ export async function getCommissionRate(): Promise<number | null> {
 
 export async function updateCommissionRate(commissionPercentage: number): Promise<void> {
   await mutate('/api/Commission/UpdateRate', { method: 'PUT', body: { commissionPercentage } });
+  appCache.invalidate('admin.commission');
 }
 
 /* --------------------------- Platform orders -------------------------- */
 
-export async function getPlatformOrders(params: { storeId?: string; status?: string; pageNumber?: number; pageSize?: number } = {}): Promise<Paged<PlatformOrder>> {
-  const data = await requestData<unknown>(`/api/Order/GetAll${pageQuery({ storeId: params.storeId, pageNumber: params.pageNumber ?? 1, pageSize: params.pageSize ?? 50 })}`);
+export async function getPlatformOrders(
+  params: {
+    storeId?: string;
+    status?: string;
+    pageNumber?: number;
+    pageSize?: number;
+  } = {},
+  options: { signal?: AbortSignal } = {},
+): Promise<Paged<PlatformOrder>> {
+  // `status` is a supported SERVER-SIDE filter (Swagger `Order/GetAll`):
+  // sending it keeps pagination meaningful for active-order reconciliation
+  // instead of filtering one page client-side.
+  const parsedStatus = params.status !== undefined ? parseOrderStatus(params.status) : null;
+  if (params.status !== undefined && parsedStatus === null) {
+    throw new ApiError('invalid-request', 'Unknown order status filter.');
+  }
+  const data = await requestData<unknown>(
+    `/api/Order/GetAll${pageQuery({
+      storeId: params.storeId,
+      status: parsedStatus ? orderStatusToInt(parsedStatus) : undefined,
+      pageNumber: params.pageNumber ?? 1,
+      pageSize: params.pageSize ?? 50,
+    })}`,
+    { signal: options.signal },
+  );
   const parsed = parsePaged(data, parsePlatformOrder);
-  return params.status ? { items: parsed.items.filter((order) => order.status === params.status), total: parsed.total } : parsed;
+  return parsed;
 }
 
 /**
@@ -487,6 +528,7 @@ export async function updatePlatformOrderStatus(
       ...(effectiveDriverId ? { deliveryDriverId: effectiveDriverId } : {}),
     },
   });
+  appCache.invalidate('admin.orders.recent');
 }
 
 /* ------------------------------ Catalog ------------------------------- */
@@ -498,15 +540,18 @@ export async function getMainCategories(): Promise<CatalogEntry[]> {
 
 export async function createMainCategory(body: { nameAr: string; nameEn: string; iconUrl: string | null; displayOrder: number; isActive: boolean }): Promise<void> {
   await mutate('/api/MainCategory/Create', { method: 'POST', body });
+  appCache.invalidate('admin.catalog');
 }
 
 export async function setMainCategoryActive(id: string, isActive: boolean): Promise<void> {
   await mutate(`/api/MainCategory/SetActive/${encodeURIComponent(id)}`, { method: 'PUT', body: { isActive } });
+  appCache.invalidate('admin.catalog');
 }
 
 /** Updates an existing main category using the API's PUT /Update/{id} contract. */
 export async function updateMainCategory(id: string, body: { nameAr: string; nameEn: string; iconUrl: string | null; displayOrder: number; isActive: boolean }): Promise<void> {
   await mutate(`/api/MainCategory/Update/${encodeURIComponent(id)}`, { method: 'PUT', body });
+  appCache.invalidate('admin.catalog');
 }
 
 export interface GetCuisinesParams {
@@ -549,15 +594,18 @@ function requireCuisineCategoryId(id: string): void {
 export async function createCuisine(body: SaveCuisineRequest): Promise<void> {
   requireCuisineCategoryId(body.mainCategoryId);
   await mutate('/api/Cuisine/Create', { method: 'POST', body });
+  appCache.invalidate('admin.catalog');
 }
 
 export async function updateCuisine(id: string, body: SaveCuisineRequest): Promise<void> {
   requireCuisineCategoryId(body.mainCategoryId);
   await mutate(`/api/Cuisine/Update/${encodeURIComponent(id)}`, { method: 'PUT', body });
+  appCache.invalidate('admin.catalog');
 }
 
 export async function setCuisineActive(id: string, isActive: boolean): Promise<void> {
   await mutate(`/api/Cuisine/SetActive/${encodeURIComponent(id)}`, { method: 'PUT', body: { isActive } });
+  appCache.invalidate('admin.catalog');
 }
 
 export async function uploadCuisineIcon(file: File): Promise<string | undefined> {
