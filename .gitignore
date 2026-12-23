@@ -11,3 +11,6 @@ test-results/
 .env
 .env.*
 !.env.example
+
+# Generated at build time by scripts/gen-version.mjs
+public/version.json

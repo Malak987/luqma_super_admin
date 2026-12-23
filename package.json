@@ -6,6 +6,8 @@
   "description": "Luqma Super Admin — platform owner console (all stores, users, ads approvals, commissions, catalog).",
   "scripts": {
     "dev": "vite",
+    "predev": "node scripts/gen-version.mjs",
+    "prebuild": "node scripts/gen-version.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
