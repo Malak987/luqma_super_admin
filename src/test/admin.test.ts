@@ -3,6 +3,7 @@ import { configureApiAuth, resetApiAuth } from '../lib/api/client';
 import {
   approveAdvertisement,
   archiveUser,
+  unarchiveUser,
   collectCommission,
   confirmUserPhoneNumber,
   createAdvertisement,
@@ -94,6 +95,8 @@ describe('Super Admin API wiring', () => {
     await updateCommissionRate(7.5);
     expect(calls[0].url).toContain('/api/Account/ArchiveUser/user-9');
     expect(calls[0].init.method).toBe('POST');
+    // Same 411 guard as ConfirmPhoneNumber: archive must send `{}` too.
+    expect(calls[0].init.body).toBe('{}');
     expect(calls[1].url).toContain(`/api/Store/SetActive/${STORE_ID}`);
     expect(JSON.parse(calls[1].init.body as string)).toEqual({ isActive: false });
     expect(calls[2].url).toContain('/api/Commission/UpdateRate');
@@ -233,12 +236,24 @@ describe('Super Admin API wiring', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('confirms a customer phone with POST ConfirmPhoneNumber/{id} and no body', async () => {
+  it('confirms a customer phone with POST ConfirmPhoneNumber/{id} and an explicit empty JSON body', async () => {
+    // Regression guard: the live host rejects body-less POSTs with 411
+    // Length Required, so the confirm MUST carry `{}` (see admin.api.ts).
     const calls = stubFetch(() => envelope(null));
     await confirmUserPhoneNumber('user-42');
     expect(calls[0].url).toBe('https://luqma-api.runasp.net/api/Account/ConfirmPhoneNumber/user-42');
     expect(calls[0].init.method).toBe('POST');
-    expect(calls[0].init.body).toBeUndefined();
+    expect(calls[0].init.body).toBe('{}');
+    expect((calls[0].init.headers as Record<string, string>)['Content-Type']).toBe('application/json');
+  });
+
+  it('unarchives a user with POST UnarchiveUser/{id} and an explicit empty JSON body', async () => {
+    const calls = stubFetch(() => envelope(null));
+    await unarchiveUser('user-42');
+    expect(calls[0].url).toBe('https://luqma-api.runasp.net/api/Account/UnarchiveUser/user-42');
+    expect(calls[0].init.method).toBe('POST');
+    expect(calls[0].init.body).toBe('{}');
+    expect((calls[0].init.headers as Record<string, string>)['Content-Type']).toBe('application/json');
   });
 
   it('creates an advertisement for a store item and lists items by category', async () => {
