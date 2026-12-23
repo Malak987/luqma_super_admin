@@ -284,7 +284,13 @@ export default function UsersPage() {
         </span>
       </div>
 
-      {!loading && visible.length === 0 ? (
+      {!loading && users.length === 0 && usersQ.error ? (
+        <EmptyState
+          icon={<Users size={22} aria-hidden="true" />}
+          title={t('admin.loadError')}
+          body={usersQ.error instanceof Error ? usersQ.error.message : ''}
+        />
+      ) : !loading && visible.length === 0 ? (
         <EmptyState icon={<Users size={22} aria-hidden="true" />} title={t('admin.users.empty')} body="" />
       ) : (
         <ul className={styles.cardsGrid}>
