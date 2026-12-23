@@ -61,6 +61,10 @@ export const ar: Dictionary = {
   'app.name': 'لقمة',
   'app.documentTitle': 'لوحة لقمة',
   'app.tagline': 'منصة لقمة كلها… في إيدك.',
+  'app.newVersion.title': 'يتوفر إصدار أحدث',
+  'app.newVersion.body': 'هذه الصفحة تعمل بنسخة أقدم. أعد التحميل للحصول على آخر الإصلاحات.',
+  'app.newVersion.action': 'إعادة التحميل الآن',
+  'app.newVersion.dismiss': 'تجاهل',
 
   'role.Owner': 'مالك',
   'auth.signedOut': 'تم تسجيل الخروج على هذا الجهاز.',

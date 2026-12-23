@@ -59,6 +59,10 @@ export const en = {
   'app.name': 'Luqma',
   'app.documentTitle': 'Luqma Dashboard',
   'app.tagline': 'The whole Luqma platform, in your hands.',
+  'app.newVersion.title': 'A newer version is available',
+  'app.newVersion.body': 'This tab is running an older build. Reload to get the latest fixes.',
+  'app.newVersion.action': 'Reload now',
+  'app.newVersion.dismiss': 'Dismiss',
 
   'role.Owner': 'Owner',
   'auth.signedOut': 'Signed out on this device.',
