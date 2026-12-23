@@ -19,8 +19,15 @@ export interface UseSwrQueryResult<T> {
   isValidating: boolean;
   /** Force a network round-trip (refresh buttons). */
   refresh: () => Promise<void>;
-  /** Local update (e.g. after a mutation) written straight into the cache. */
-  mutate: (updater: T | ((current: T | null) => T)) => void;
+  /**
+   * Local update (e.g. after a mutation) written straight into the cache.
+   * When the updater receives `null` as the current value (the entry was
+   * just invalidated and a refetch is already in flight) it may return
+   * `null`/`undefined` to skip the write entirely — fabricating a value
+   * from `null` (e.g. `(current ?? []).map(...)`) would clobber the cache
+   * with an empty list that stays "fresh" for the whole TTL.
+   */
+  mutate: (updater: T | ((current: T | null) => T | null | undefined)) => void;
 }
 
 /**
@@ -54,6 +61,13 @@ export function useSwrQuery<T>(
     () => key !== null && cache.snapshot(key)?.hasValue === true,
   );
   const mountedRef = useRef(true);
+  // Mirror of the last applied data so a failed background revalidation can
+  // keep showing it instead of blanking a populated list.
+  const dataRef = useRef<T | null>(data);
+  const applyData = useCallback((value: T | null) => {
+    dataRef.current = value;
+    setData(value);
+  }, []);
 
   const run = useCallback(
     async (cacheKey: string, force: boolean) => {
@@ -65,7 +79,7 @@ export function useSwrQuery<T>(
           ttlMs: ttlRef.current,
         });
         if (mountedRef.current) {
-          setData(value);
+          applyData(value);
           setError(null);
           setInitialized(true);
         }
@@ -76,15 +90,22 @@ export function useSwrQuery<T>(
         if ((err as { kind?: string })?.kind !== 'aborted') {
           setError(err);
           const snap = cache.snapshot<T>(cacheKey);
-          if (snap?.hasValue) setData(snap.value as T);
-          else setData(null);
+          if (snap?.hasValue) {
+            applyData(snap.value as T);
+          } else if (dataRef.current === null) {
+            // Nothing was ever loaded — surface the empty state.
+            applyData(null);
+          }
+          // Otherwise keep the previously displayed data: a failed
+          // background revalidation must never blank a populated list
+          // (the error is still exposed via `error`).
           setInitialized(true);
         }
       } finally {
         if (mountedRef.current) setIsValidating(false);
       }
     },
-    [cache],
+    [cache, applyData],
   );
 
   // Subscribe to the key: invalidations from mutations, other components,
@@ -97,7 +118,7 @@ export function useSwrQuery<T>(
       if (!mountedRef.current) return;
       const snap = cache.snapshot<T>(cacheKey);
       if (snap?.hasValue) {
-        setData(snap.value as T);
+        applyData(snap.value as T);
         setError(null);
         setInitialized(true);
       } else if (snap?.error) {
@@ -112,7 +133,7 @@ export function useSwrQuery<T>(
       mountedRef.current = false;
       unsubscribe();
     };
-  }, [active, key, cache, run]);
+  }, [active, key, cache, run, applyData]);
 
   // Initial read / stale revalidation when the key changes.
   useEffect(() => {
@@ -122,10 +143,10 @@ export function useSwrQuery<T>(
     if (!snap) {
       void run(cacheKey, false);
     } else if (!snap.isFresh) {
-      if (snap.hasValue) setData(snap.value as T);
+      if (snap.hasValue) applyData(snap.value as T);
       void run(cacheKey, false);
     } else if (snap.hasValue) {
-      setData(snap.value as T);
+      applyData(snap.value as T);
       setInitialized(true);
     }
     // Fresh error entries: surface the cached failure without a request.
@@ -150,11 +171,18 @@ export function useSwrQuery<T>(
   }, [key, run]);
 
   const mutate = useCallback(
-    (updater: T | ((current: T | null) => T)) => {
+    (updater: T | ((current: T | null) => T | null | undefined)) => {
       if (!key) return;
       const current = cache.cachedValue<T>(key);
       const next =
-        typeof updater === 'function' ? (updater as (value: T | null) => T)(current) : updater;
+        typeof updater === 'function'
+          ? (updater as (value: T | null) => T | null | undefined)(current)
+          : updater;
+      // Null/undefined patch result = "nothing sensible to write" (the
+      // common case right after an invalidation deleted the entry).
+      // Skipping the write lets the in-flight refetch stay authoritative
+      // instead of replacing the list with a fabricated empty value.
+      if (next === null || next === undefined) return;
       cache.put(key, next, { ttlMs: ttlRef.current });
     },
     [key, cache],
