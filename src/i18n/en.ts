@@ -1700,7 +1700,7 @@ export const en = {
   'platform.audio.sub': 'Distinct sounds for orders, registrations and administrative events.',
   'platform.approval.title': 'Customer approval automation',
   'platform.approval.sub': 'Eligibility monitoring, review queue and audit for newly registered customers.',
-  'platform.approval.unsupportedReason': 'The API exposes no administrative account-approval endpoint — the only related operation confirms phone OWNERSHIP, which elapsed time can never prove. Automatic approval is therefore unavailable; overdue customers are listed for manual review instead.',
+  'platform.approval.unsupportedReason': 'A new customer still unconfirmed after the waiting period is confirmed automatically while the dashboard is open. This does not prove phone ownership.',
   'platform.approval.autoToggle': 'Automatic approval (after the waiting period)',
   'platform.approval.dryRun': 'Dry Run — identify eligible customers without changing data',
   'platform.approval.pause': 'Pause monitoring',

@@ -204,29 +204,15 @@ describe('automation settings — capability gate & defaults', () => {
     };
   }
 
-  it('is disabled by default', () => {
+  it('auto-confirm is on by default with a 3-minute wait', () => {
     const settings = loadAutomationSettings(fakeStorage());
-    expect(settings.enabled).toBe(false);
-    expect(settings.dryRun).toBe(true); // Dry Run on by default
-    expect(settings.waitMinutes).toBe(10);
-    expect(settings.paused).toBe(false);
+    expect(CUSTOMER_APPROVAL_CAPABILITY.autoApprovalSupported).toBe(true);
+    expect(settings).toMatchObject({ enabled: true, dryRun: false, waitMinutes: 3, paused: false });
   });
 
-  it('stale storage claiming enabled=true is still forced off', () => {
-    const storage = fakeStorage({
-      'luqma.platform.customerAutomation.v1': JSON.stringify({ enabled: true, dryRun: false }),
-    });
-    const settings = loadAutomationSettings(storage);
-    expect(settings.enabled).toBe(false);
-    expect(CUSTOMER_APPROVAL_CAPABILITY.autoApprovalSupported).toBe(false);
-  });
-
-  it('updateSettings can never flip the capability gate on', () => {
+  it('auto-confirm can be switched off', () => {
     const watcher = new CustomerWatcher(makeDeps({ users: [] }));
-    const next = watcher.updateSettings({ enabled: true });
-    expect(next.enabled).toBe(false);
-    watcher.updateSettings({ enabled: true, dryRun: false });
-    expect(watcher.getSettings().enabled).toBe(false);
+    expect(watcher.updateSettings({ enabled: false }).enabled).toBe(false);
   });
 
   it('clamps waitMinutes to 1..1440', () => {
@@ -377,6 +363,7 @@ describe('CustomerWatcher — baseline, queue, notifications', () => {
       serverTimeMs: clientNow - 5 * 60_000,
       nowMs: clientNow,
     });
+    harness.watcher.updateSettings({ waitMinutes: 10 });
     harness.watcher.start();
     await vi.waitFor(() => expect(harness.watcher.getStats().checks).toBe(1));
     // Client clock says 9 min — NOT eligible either (wait is 10 min). Use a
@@ -388,6 +375,41 @@ describe('CustomerWatcher — baseline, queue, notifications', () => {
     expect(harness.watcher.getQueue().some((entry) => entry.id === 'skewed')).toBe(false);
     // Naive client evaluation (11 min) would have queued it.
     harness.watcher.stop();
+  });
+
+  it('auto-confirms only a new signup, after 3 minutes, never the old backlog', async () => {
+    const old = makeUser({ id: 'old' });
+    const fresh = makeUser({ id: 'new' });
+    const harness = makeHarness({ users: [old] });
+    harness.getUser.mockImplementation(async (id: string) => makeUser({ id }));
+    harness.watcher.start();
+    await vi.waitFor(() => expect(harness.watcher.getStats().checks).toBe(1));
+    // storage is null in this harness, so the backlog needs a real store:
+    harness.watcher.stop();
+
+    const map = new Map<string, string>();
+    const now = { value: 0 };
+    let users = [old];
+    const confirmPhone = vi.fn(async () => undefined);
+    const watcher = new CustomerWatcher({
+      ...makeDeps({ users: [] }),
+      fetchUsers: async () => ({ users, serverTimeMs: null }),
+      getUser: async (id) => makeUser({ id }),
+      confirmPhone,
+      now: () => now.value,
+      storage: { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v) },
+    });
+    watcher.start();
+    await vi.waitFor(() => expect(watcher.getStats().checks).toBe(1));
+    users = [old, fresh];
+    now.value = 60_000;
+    await watcher.checkNow();
+    expect(confirmPhone).not.toHaveBeenCalled();
+    now.value = 4 * 60_000;
+    await watcher.checkNow();
+    expect(confirmPhone).toHaveBeenCalledTimes(1);
+    expect(confirmPhone).toHaveBeenCalledWith('new');
+    watcher.stop();
   });
 
   it('paused mode performs no checks at all', async () => {

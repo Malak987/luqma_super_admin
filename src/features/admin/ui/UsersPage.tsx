@@ -343,6 +343,16 @@ export default function UsersPage() {
                 >
                   {t('common.view')}
                 </Button>
+                {user.phoneNumber && user.phoneNumberConfirmed !== true && !user.isArchived && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={confirmingPhoneId === user.id}
+                    onClick={() => void confirmPhone(user)}
+                  >
+                    {t('admin.users.confirmPhone')}
+                  </Button>
+                )}
                 <Button
                   variant="secondary"
                   size="sm"

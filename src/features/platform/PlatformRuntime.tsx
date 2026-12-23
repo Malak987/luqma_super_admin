@@ -119,9 +119,9 @@ export function PlatformRuntimeProvider({ children }: { children: ReactNode }) {
   }));
   const [customerQueue, setCustomerQueue] = useState<ReviewQueueEntry[]>([]);
   const [approvalSettings, setApprovalSettings] = useState<CustomerAutomationSettings>(() => ({
-    enabled: false,
-    dryRun: true,
-    waitMinutes: 10,
+    enabled: true,
+    dryRun: false,
+    waitMinutes: 3,
     paused: false,
     backlogCutoffMs: null,
   }));

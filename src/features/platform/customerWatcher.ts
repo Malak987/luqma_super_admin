@@ -2,30 +2,17 @@ import { isApiError } from '../../lib/api/errors';
 import { APPROVAL_LOCK_PREFIX, withExclusiveLock } from './crossTab';
 
 /**
- * Centralized Customer Approval Watcher (frontend-only).
+ * Customer phone-confirmation watcher (frontend-only).
  *
- * CAPABILITY FINDING (verified against the shipped API contract):
- * The platform exposes NO administrative account-approval endpoint. The
- * only related operation is `POST /api/Account/ConfirmPhoneNumber/{id}` —
- * phone-OWNERSHIP verification. Administrative approval is not proof of
- * phone ownership, and elapsed time never proves OTP verification, so this
- * watcher NEVER auto-executes it. Instead it provides:
- *
- * - a lightweight 60-second eligibility monitor (server-timestamp based),
- * - an overdue-customer REVIEW QUEUE with a manual, rechecked approval
- *   action (the existing authorized admin operation, one customer at a
- *   time, cross-tab locked, ambiguous responses reconciled before any
- *   retry),
- * - a separately reviewed historical BACKLOG,
- * - a local (clearly non-authoritative) audit log,
- * - Dry Run semantics: eligibility identification without any mutation.
- *
- * Automation stays disabled by default; even if stale storage claimed it
- * was enabled, the capability gate below blocks every automatic mutation.
+ * The admin can confirm manually after calling. Product decision: a NEW
+ * unconfirmed customer that stays unconfirmed for `waitMinutes` (default 3)
+ * is confirmed automatically. This does not prove phone ownership, and it
+ * only runs while the dashboard is open. Accounts that were already
+ * unconfirmed on the first run are never auto-confirmed.
  */
 
 export const CUSTOMER_APPROVAL_CAPABILITY = {
-  autoApprovalSupported: false,
+  autoApprovalSupported: true,
   /** i18n key explaining why the automatic toggle is unavailable. */
   reasonKey: 'platform.approval.unsupportedReason' as const,
 } as const;
@@ -171,11 +158,13 @@ export interface ApprovalAuditEntry {
   local: true;
 }
 
-const SETTINGS_KEY = 'luqma.platform.customerAutomation.v1';
+const SETTINGS_KEY = 'luqma.platform.customerAutomation.v2';
 const AUDIT_KEY = 'luqma.platform.approvalAudit.v1';
 const QUEUE_KEY = 'luqma.platform.customerQueue.v1';
 const MAX_AUDIT = 200;
-const DEFAULT_WAIT_MINUTES = 10;
+const DEFAULT_WAIT_MINUTES = 3;
+/** Backlog ids + when each new unconfirmed account was first seen. Independent of server time zones. */
+const SEEN_KEY = 'luqma.platform.autoConfirmSeen.v1';
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -208,10 +197,8 @@ function writeJson(storage: StorageLike | null, key: string, value: unknown): vo
 export function loadAutomationSettings(storage: StorageLike | null = defaultStorage()): CustomerAutomationSettings {
   const parsed = readJson<Partial<CustomerAutomationSettings>>(storage, SETTINGS_KEY, {});
   return {
-    // Automatic mutations are OFF and gated by capability regardless of
-    // any persisted value — stale storage can never enable them.
-    enabled: false,
-    dryRun: parsed.dryRun ?? true,
+    enabled: parsed.enabled ?? true,
+    dryRun: parsed.dryRun ?? false,
     waitMinutes:
       typeof parsed.waitMinutes === 'number' && parsed.waitMinutes >= 1 && parsed.waitMinutes <= 1440
         ? Math.round(parsed.waitMinutes)
@@ -225,7 +212,7 @@ export function saveAutomationSettings(
   settings: CustomerAutomationSettings,
   storage: StorageLike | null = defaultStorage(),
 ): void {
-  writeJson(storage, SETTINGS_KEY, { ...settings, enabled: false });
+  writeJson(storage, SETTINGS_KEY, settings);
 }
 
 /* --------------------------- watcher wiring ---------------------------- */
@@ -291,7 +278,7 @@ export class CustomerWatcher {
   }
 
   updateSettings(patch: Partial<CustomerAutomationSettings>): CustomerAutomationSettings {
-    const next: CustomerAutomationSettings = { ...this.settings, ...patch, enabled: false };
+    const next: CustomerAutomationSettings = { ...this.settings, ...patch };
     // Capability gate: automatic approval can never be switched on.
     if (!CUSTOMER_APPROVAL_CAPABILITY.autoApprovalSupported) next.enabled = false;
     if (patch.waitMinutes !== undefined) {
@@ -493,26 +480,7 @@ export class CustomerWatcher {
       this.deps.onQueueChange?.(this.getQueue());
       this.emitStats();
 
-      // AUTOMATIC APPROVAL: capability-gated off. Even when settings claim
-      // enabled=true (stale storage), the gate below never executes.
-      if (
-        CUSTOMER_APPROVAL_CAPABILITY.autoApprovalSupported &&
-        this.settings.enabled &&
-        !this.settings.paused &&
-        !this.settings.dryRun
-      ) {
-        // Unreachable today — the supported-capability path would live here.
-        this.appendAudit({
-          customerId: '-',
-          registeredAtMs: null,
-          attemptedAtMs: serverNow,
-          result: 'skipped-unsupported',
-          reason: 'capability-gate',
-          action: 'automatic',
-          actor: null,
-          local: true,
-        });
-      }
+      await this.autoConfirm(users, generation);
     } catch (error) {
       if (generation === this.generation) {
         this.deps.onEvent?.({
@@ -526,12 +494,45 @@ export class CustomerWatcher {
     }
   }
 
+  private async autoConfirm(
+    users: import('../admin/domain/admin').AdminUser[],
+    generation: number,
+  ): Promise<void> {
+    const pending = users.filter(
+      (user) =>
+        user.role === 'User' &&
+        user.isArchived !== true &&
+        user.phoneNumber &&
+        user.phoneNumberConfirmed === false,
+    );
+    const now = this.now();
+    const saved = readJson<{ backlog: string[]; seen: Record<string, number> } | null>(
+      this.storage,
+      SEEN_KEY,
+      null,
+    );
+    const backlog = new Set(saved ? saved.backlog : pending.map((user) => user.id));
+    const seen: Record<string, number> = {};
+    for (const user of pending) {
+      if (!backlog.has(user.id)) seen[user.id] = saved?.seen[user.id] ?? now;
+    }
+    writeJson(this.storage, SEEN_KEY, { backlog: [...backlog], seen });
+
+    if (!this.settings.enabled || this.settings.dryRun) return;
+    for (const [id, firstSeen] of Object.entries(seen)) {
+      if (generation !== this.generation || !this.running || this.settings.paused) return;
+      if (now - firstSeen >= this.settings.waitMinutes * 60_000) {
+        await this.approveManually(id, false);
+      }
+    }
+  }
+
   /**
    * Manual approval from the review queue. Rechecks the authoritative
    * status immediately before acting, holds a cross-tab per-customer lock,
    * and reconciles instead of blindly retrying after an ambiguous failure.
    */
-  approveManually(customerId: string): Promise<{ ok: boolean; reason: string }> {
+  approveManually(customerId: string, manual = true): Promise<{ ok: boolean; reason: string }> {
     const task = async (): Promise<{ ok: boolean; reason: string }> => {
       const generation = this.generation;
       try {
@@ -558,17 +559,17 @@ export class CustomerWatcher {
             const reconciled = await this.deps.getUser(customerId).catch(() => null);
             this.requests += 1;
             if (reconciled?.phoneNumberConfirmed === true) {
-              this.recordSuccess(customerId, fresh.createdAt ? Date.parse(fresh.createdAt) : null, true);
+              this.recordSuccess(customerId, fresh.createdAt ? Date.parse(fresh.createdAt) : null, manual);
               return { ok: true, reason: 'reconciled-success' };
             }
-            this.recordFailure(customerId, isApiError(error) ? error.kind : 'network');
+            this.recordFailure(customerId, isApiError(error) ? error.kind : 'network', manual);
             return { ok: false, reason: 'network' };
           }
           if (isApiError(error) && error.status === 429) {
-            this.recordFailure(customerId, 'rate-limited');
+            this.recordFailure(customerId, 'rate-limited', manual);
             return { ok: false, reason: 'rate-limited' };
           }
-          this.recordFailure(customerId, isApiError(error) ? error.kind : 'failed');
+          this.recordFailure(customerId, isApiError(error) ? error.kind : 'failed', manual);
           return { ok: false, reason: isApiError(error) ? error.kind : 'failed' };
         }
 
@@ -576,10 +577,10 @@ export class CustomerWatcher {
           // Session changed mid-flight — do not touch local state further.
           return { ok: true, reason: 'completed-during-session-change' };
         }
-        this.recordSuccess(customerId, fresh.createdAt ? Date.parse(fresh.createdAt) : null, true);
+        this.recordSuccess(customerId, fresh.createdAt ? Date.parse(fresh.createdAt) : null, manual);
         return { ok: true, reason: 'confirmed' };
       } catch (error) {
-        this.recordFailure(customerId, isApiError(error) ? error.kind : 'failed');
+        this.recordFailure(customerId, isApiError(error) ? error.kind : 'failed', manual);
         return { ok: false, reason: isApiError(error) ? error.kind : 'failed' };
       }
     };
@@ -610,7 +611,7 @@ export class CustomerWatcher {
     this.emitStats();
   }
 
-  private recordFailure(customerId: string, reason: string): void {
+  private recordFailure(customerId: string, reason: string, manual: boolean): void {
     this.failedCount += 1;
     this.appendAudit({
       customerId,
@@ -618,7 +619,7 @@ export class CustomerWatcher {
       attemptedAtMs: this.now(),
       result: 'failed',
       reason,
-      action: 'manual',
+      action: manual ? 'manual' : 'automatic',
       actor: null,
       local: true,
     });
