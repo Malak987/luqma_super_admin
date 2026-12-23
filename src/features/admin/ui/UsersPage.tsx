@@ -140,14 +140,19 @@ export default function UsersPage() {
     try {
       await confirmUserPhoneNumber(user.id);
       const confirmed = { ...user, phoneNumberConfirmed: true };
-      // Mutation invalidation refreshed the cache; patch the local view so
-      // the change is visible instantly without a refetch flash.
+      // The mutation already invalidated the users cache, so its refetch
+      // is authoritative. Patch locally only when a cached list is still
+      // present — writing `(current ?? [])` here fabricated an EMPTY list
+      // (fresh for the whole 5-minute TTL) and blanked every customer.
       usersQ.mutate((current) =>
-        (current ?? []).map((row) => (row.id === user.id ? confirmed : row)),
+        current === null
+          ? current
+          : current.map((row) => (row.id === user.id ? confirmed : row)),
       );
       setDetailsUser((current) => (current?.id === user.id ? confirmed : current));
       toast(t('admin.users.phoneConfirmedSuccess'), 'success');
-    } catch {
+    } catch (error) {
+      console.error('[UsersPage] phone confirmation failed', error);
       toast(t('admin.users.phoneConfirmedError'), 'error');
     } finally {
       setConfirmingPhoneId(null);
@@ -164,12 +169,17 @@ export default function UsersPage() {
         await archiveUser(user.id);
         toast(t('admin.users.archived'), 'success');
       }
+      // Same guard as confirmPhone: after invalidation `current` is null
+      // and the refetch owns the truth — never fabricate `(current ?? [])`.
       usersQ.mutate((current) =>
-        (current ?? []).map((row) =>
-          row.id === user.id ? { ...row, isArchived: !row.isArchived } : row,
-        ),
+        current === null
+          ? current
+          : current.map((row) =>
+              row.id === user.id ? { ...row, isArchived: !row.isArchived } : row,
+            ),
       );
-    } catch {
+    } catch (error) {
+      console.error('[UsersPage] archive toggle failed', error);
       toast(t('admin.users.actionError'), 'error');
     } finally {
       setBusyId(null);
