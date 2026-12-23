@@ -630,7 +630,15 @@ export function PlatformRuntimeProvider({ children }: { children: ReactNode }) {
   const approveCustomer = useCallback(async (customerId: string) => {
     const watcher = watcherRefs.current.customer;
     if (!watcher) return { ok: false, reason: 'not-running' };
-    const result = await watcher.approveManually(customerId);
+    // Never let a rejected approval (e.g. a failed Web Lock) bubble into
+    // the page's click handler as an unhandled rejection — the settings
+    // page maps every result to a toast and expects this to resolve.
+    let result: { ok: boolean; reason: string };
+    try {
+      result = await watcher.approveManually(customerId);
+    } catch {
+      return { ok: false, reason: 'failed' };
+    }
     // Refresh the shared users cache and broadcast the new queue/stats.
     appCache.invalidate('admin.users');
     publishPlatformMessage({

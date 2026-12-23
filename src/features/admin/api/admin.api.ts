@@ -416,18 +416,27 @@ export async function getUserByIdAdmin(id: string): Promise<AdminUser> {
   return parsed;
 }
 
+/**
+ * The three Account mutations below take only the id path parameter, but
+ * they must still send an explicit empty JSON body: the host answers
+ * body-less POSTs with 411 Length Required before the app ever runs
+ * (verified live — see `approveAdvertisement`), so a body-less
+ * ConfirmPhoneNumber never confirmed the customer (checkout stayed
+ * blocked for them). `{}` reaches the endpoint fine; ASP.NET ignores the
+ * unused body because the actions bind no request payload.
+ */
 export async function confirmUserPhoneNumber(id: string): Promise<void> {
-  await mutate(`/api/Account/ConfirmPhoneNumber/${encodeURIComponent(id)}`, { method: 'POST' });
+  await mutate(`/api/Account/ConfirmPhoneNumber/${encodeURIComponent(id)}`, { method: 'POST', body: {} });
   appCache.invalidate('admin.users');
 }
 
 export async function archiveUser(id: string): Promise<void> {
-  await mutate(`/api/Account/ArchiveUser/${encodeURIComponent(id)}`, { method: 'POST' });
+  await mutate(`/api/Account/ArchiveUser/${encodeURIComponent(id)}`, { method: 'POST', body: {} });
   appCache.invalidate('admin.users');
 }
 
 export async function unarchiveUser(id: string): Promise<void> {
-  await mutate(`/api/Account/UnarchiveUser/${encodeURIComponent(id)}`, { method: 'POST' });
+  await mutate(`/api/Account/UnarchiveUser/${encodeURIComponent(id)}`, { method: 'POST', body: {} });
   appCache.invalidate('admin.users');
 }
 

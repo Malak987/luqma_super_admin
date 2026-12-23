@@ -104,6 +104,10 @@ export async function resetPassword(email: string, otp: string, newPassword: str
 export async function logout(token: string): Promise<void> {
   await apiRequest<unknown>('/api/Account/Logout', {
     method: 'POST',
+    // Explicit empty body: the host rejects body-less POSTs with 411
+    // before the app runs (see approveAdvertisement in admin.api.ts), so
+    // without it the server-side token is never actually revoked.
+    body: {},
     accessToken: token,
     notifyUnauthorized: false,
   });

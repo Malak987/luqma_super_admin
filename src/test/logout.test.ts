@@ -20,7 +20,9 @@ afterEach(() => {
 });
 
 describe('logout', () => {
-  it('calls POST /api/Account/Logout with the captured bearer token and no body', async () => {
+  it('calls POST /api/Account/Logout with the captured bearer token and an explicit empty JSON body', async () => {
+    // The `{}` body matters: the live host rejects body-less POSTs with
+    // 411 Length Required, which would silently skip token revocation.
     vi.stubGlobal('fetch', fetchMock);
     fetchMock.mockResolvedValue(response('', 200));
 
@@ -28,9 +30,9 @@ describe('logout', () => {
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('https://luqma-api.runasp.net/api/Account/Logout');
     expect(init.method).toBe('POST');
-    expect(init.body).toBeUndefined();
+    expect(init.body).toBe('{}');
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer owner-token');
-    expect((init.headers as Record<string, string>)['Content-Type']).toBeUndefined();
+    expect((init.headers as Record<string, string>)['Content-Type']).toBe('application/json');
   });
 
   it('clears local state first even when remote logout fails', async () => {
