@@ -95,6 +95,9 @@ export class SwrCache {
   private readonly defaultTtlMs: number;
   private readonly defaultNegativeTtlMs: number;
 
+  /** Keys whose fetcher is being invoked right now (re-entrancy guard). */
+  private readonly starting = new Set<string>();
+
   private epoch = 0;
   private hits = 0;
   private misses = 0;
@@ -205,6 +208,14 @@ export class SwrCache {
 
     if (signal?.aborted) {
       throw ABORTED_ERROR();
+    }
+
+    // A fetcher may itself read through the cache with the SAME key (e.g.
+    // useSwrQuery(key, () => adminQueries.users())). That inner call must run
+    // its own fetcher: joining the flight that is still being started would
+    // resolve to `undefined` without any request, caching an empty list.
+    if (this.starting.has(key)) {
+      return fetcher(signal ?? new AbortController().signal);
     }
 
     const entry = this.entries.get(key);
@@ -379,7 +390,7 @@ export class SwrCache {
       if (callerSignal.aborted) {
         return Promise.reject(ABORTED_ERROR());
       }
-      flight.promise = fetcher(controller.signal).finally(() => {
+      flight.promise = this.invokeFetcher(key, fetcher, controller.signal).finally(() => {
         callerSignal.removeEventListener('abort', forwardAbort);
       });
       // The caller observes ITS OWN abort immediately; the shared request
@@ -430,7 +441,7 @@ export class SwrCache {
       });
     } else {
       flight.durableWaiters = 1;
-      flight.promise = fetcher(controller.signal);
+      flight.promise = this.invokeFetcher(key, fetcher, controller.signal);
     }
 
     // Keep late rejections handled even if every caller detached.
@@ -477,6 +488,21 @@ export class SwrCache {
     flight.promise = handled;
     void handled.catch(() => undefined);
     return handled as Promise<T>;
+  }
+
+  private invokeFetcher<T>(
+    key: string,
+    fetcher: (signal: AbortSignal) => Promise<T>,
+    signal: AbortSignal,
+  ): Promise<T> {
+    this.starting.add(key);
+    try {
+      return fetcher(signal);
+    } finally {
+      // Cleared as soon as the synchronous part returns, so unrelated
+      // concurrent callers still share the one in-flight request.
+      this.starting.delete(key);
+    }
   }
 
   private write(key: string, entry: Entry): void {
