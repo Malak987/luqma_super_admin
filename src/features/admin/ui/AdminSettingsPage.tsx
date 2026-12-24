@@ -419,7 +419,7 @@ export default function AdminSettingsPage() {
             max={1440}
             value={String(approval.waitMinutes)}
             onChange={(event) =>
-              runtime.updateApprovalSettings({ waitMinutes: Number(event.target.value) || 10 })
+              runtime.updateApprovalSettings({ waitMinutes: Number(event.target.value) || 3 })
             }
           />
         </div>
